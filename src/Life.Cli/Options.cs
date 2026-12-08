@@ -29,8 +29,10 @@ public sealed record Options
 
     public const string Usage = """
         Usage: Life.Cli <inputs...> --steps N [options]
+               Life.Cli digits <number> [--out FILE.rle]
 
         Computes N generations of every input without a window and writes the final states.
+        'digits' draws a number in a 5x7 font as an .rle seed (see digits --help).
 
           <inputs>            .life and .rle files, wildcards (patterns\*.rle) or folders
           --steps N           generations to compute (required)

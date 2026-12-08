@@ -19,7 +19,10 @@ Tests: `dotnet test`
 dotnet run --project src/Life.Cli -c Release -- gun.rle --steps 100000
 dotnet run --project src/Life.Cli -c Release -- patterns --steps 5000 --out results --summary results/summary.json
 dotnet run --project src/Life.Cli -c Release -- saved.life "more\*.rle" --steps 1000 --world plane --size 120x80
+dotnet run --project src/Life.Cli -c Release -- digits 1991 --out seeds/1991.rle
 ```
+
+- **`digits <number> [--out FILE.rle]`** draws a number in a 5x7 pixel font, one empty column between the digits, and saves it as an `.rle` seed (`<number>.rle` by default) to compute like any other input.
 
 - **inputs**: `.life` and `.rle` files, wildcards, or folders (every `.life` and `.rle` in them). Inputs are computed in parallel (`--jobs K`); a bad file is reported and does not stop the others.
 - **`--world`**: `auto` (default) puts an `.rle` pattern on the infinite plane and runs a `.life` field the way it was saved; `infinite` puts every input on the unbounded plane without edges; `torus` / `plane` use a bounded field, of `--size WxH` when given (required for `.rle`, which is stamped in the middle; a `.life` field is resized).
@@ -41,7 +44,7 @@ Files of version 0.1 (`{"Version":"0.1","XDimension":..,"YDimension":..,"Aerial"
 `.rle` import accepts the Golly/LifeWiki format with Conway's rule (`B3/S23`, `23/3` or no rule); `#N` names the pattern.
 
 ## Layout
-- `src/Life.Core` — the model, no UI dependencies: the field on a torus or a plane (`Aerial`), its snapshot (`AerialState`), the `.life` format (`AerialStateSerializer`), RLE (`Rle`), stampable figures (`Pattern`, `Presets`), the unbounded plane (`SparseWorld`).
+- `src/Life.Core` — the model, no UI dependencies: the field on a torus or a plane (`Aerial`), its snapshot (`AerialState`), the `.life` format (`AerialStateSerializer`), RLE (`Rle`), stampable figures (`Pattern`, `Presets`), numbers in a 5x7 font (`DigitFont`), the unbounded plane (`SparseWorld`).
 - `Life.csproj` (repository root) — the Avalonia app: `MainWindow` and the `CellField` control that draws the field and the stamp preview.
-- `src/Life.Cli` — the headless runner: command line (`Options`), inputs (`InputResolver`), one run (`Job`), reports (`Summary`).
+- `src/Life.Cli` — the headless runner: command line (`Options`), the number seeds (`DigitsCommand`), inputs (`InputResolver`), one run (`Job`), reports (`Summary`).
 - `tests/Life.Tests` — xUnit tests for `Life.Core` and `Life.Cli`.

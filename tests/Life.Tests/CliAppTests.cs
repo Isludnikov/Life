@@ -60,6 +60,33 @@ public sealed class CliAppTests : IDisposable
     }
 
     [Fact]
+    public void Digits_WritesASeedThatRuns()
+    {
+        var seed = Path.Combine(_folder, "seeds", "2000.rle");
+
+        Assert.Equal(App.Success, App.Run(["digits", "2000", "--out", seed], _output, _errors, Token));
+
+        var world = Rle.ReadSparse(File.ReadAllText(seed));
+        Assert.Equal(71, world.Population);
+        Assert.Equal(new SparseBounds(0, 0, 6, 22), world.Bounds());
+        Assert.Contains("23x7, 71 cells", _output.ToString());
+
+        Assert.Equal(App.Success, Run(seed, "--steps", "10"));
+        Assert.True(File.Exists(Path.Combine(Out, "2000.rle")));
+    }
+
+    [Theory]
+    [InlineData("digits")]
+    [InlineData("digits", "19a1")]
+    [InlineData("digits", "1991", "--out", "1991.life")]
+    [InlineData("digits", "1991", "--bogus")]
+    public void Digits_BadUsage(params string[] args)
+    {
+        Assert.Equal(App.BadUsage, App.Run(args, _output, _errors, Token));
+        Assert.Contains("error:", _errors.ToString());
+    }
+
+    [Fact]
     public void Result_CanBeContinued()
     {
         var input = Write("glider.rle", GliderRle);

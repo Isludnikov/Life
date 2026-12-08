@@ -120,6 +120,18 @@ public static partial class Rle
     }
 
     /// <summary>
+    /// Writes a bounded figure as a whole .rle file: a <c>#N</c> line with the name, the header
+    /// with Conway's rule and the body. <see cref="ParseFile"/> and <see cref="ReadSparse"/> read it.
+    /// </summary>
+    public static string WriteFile(string name, bool[][] cells)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(cells);
+        var width = cells.Length == 0 ? 0 : cells[0].Length;
+        return Invariant($"#N {name}\nx = {width}, y = {cells.Length}, rule = B3/S23\n{Encode(cells)}\n");
+    }
+
+    /// <summary>
     /// Reads a whole .rle file: <c>#N</c> gives the name, other <c>#</c> lines are ignored,
     /// then a header line <c>x = m, y = n, rule = B3/S23</c> and the body.
     /// Only Conway's rule is accepted; a bounded-grid suffix such as <c>:T20,20</c> is ignored.

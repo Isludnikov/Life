@@ -26,6 +26,7 @@ public static class App
             errors.WriteLine(Options.Usage);
             return BadUsage;
         }
+        if (args[0] == DigitsCommand.Name) return DigitsCommand.Run([.. args.Skip(1)], output, errors);
         if (!Options.TryParse(args, out var options, out var error))
         {
             errors.WriteLine($"error: {error}");
