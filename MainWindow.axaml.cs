@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -27,6 +28,9 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer;
     private readonly ObservableCollection<PatternChoice> _patterns = [PatternChoice.None];
 
+    /// <summary>Set while "run N" computes in the background; the model must not be touched meanwhile.</summary>
+    private CancellationTokenSource? _run;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -45,6 +49,8 @@ public partial class MainWindow : Window
             input.Minimum = Config.MinDimension;
             input.Maximum = Config.MaxDimension;
         }
+        IterationsInput.Minimum = 1;
+        IterationsInput.Maximum = Config.MaxRunIterations;
         foreach (var preset in Presets.All) _patterns.Add(new PatternChoice(preset));
         PatternInput.ItemsSource = _patterns;
         PatternInput.SelectedIndex = 0;
@@ -54,7 +60,7 @@ public partial class MainWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || Field.StampPattern is not { } pattern) return;
+        if (e.Handled || _run != null || Field.StampPattern is not { } pattern) return;
         // Leave the keys alone while the user types into a box.
         if (e.Source is TextBox) return;
 
@@ -73,6 +79,12 @@ public partial class MainWindow : Window
                 return;
         }
         e.Handled = true;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _run?.Cancel();
+        base.OnClosed(e);
     }
 
     private void Advance()
@@ -122,12 +134,76 @@ public partial class MainWindow : Window
         Advance();
     }
 
-    private void Stop_Click(object? sender, RoutedEventArgs e) => _timer.Stop();
+    private void Stop_Click(object? sender, RoutedEventArgs e)
+    {
+        _timer.Stop();
+        _run?.Cancel();
+    }
 
     private void Step_Click(object? sender, RoutedEventArgs e)
     {
         _timer.Stop();
         Advance();
+    }
+
+    // ReSharper disable once AsyncVoidEventHandlerMethod
+    private async void Run_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await RunAsync();
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"run failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>Computes the given number of iterations in the background, showing progress in the status.</summary>
+    private async Task RunAsync()
+    {
+        if (IterationsInput.Value is not { } value)
+        {
+            Status.Text = "enter the number of iterations";
+            return;
+        }
+
+        _timer.Stop();
+        var iterations = (int)value;
+        var target = _aerial.Iteration + iterations;
+        using var run = new CancellationTokenSource();
+        var token = run.Token;
+        // Iteration is an int, so reading it while the background thread steps is safe.
+        var progress = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal,
+            (_, _) => Status.Text = $"computing: iteration {_aerial.Iteration} of {target}");
+        _run = run;
+        SetBusy(true);
+        progress.Start();
+        try
+        {
+            var result = await Task.Run(() => _aerial.Run(iterations, token));
+            if (token.IsCancellationRequested) Status.Text = $"stopped at iteration {_aerial.Iteration}";
+            else ShowStatus(result);
+        }
+        finally
+        {
+            progress.Stop();
+            _run = null;
+            SetBusy(false);
+            Repaint();
+        }
+    }
+
+    /// <summary>While a run computes, only stop stays enabled, so the model is touched by one thread at a time.</summary>
+    private void SetBusy(bool busy)
+    {
+        Field.IsEnabled = !busy;
+        foreach (var control in Sidebar.Children)
+        {
+            if (control != SimulationButtons && control != Status) control.IsEnabled = !busy;
+        }
+        StartButton.IsEnabled = !busy;
+        StepButton.IsEnabled = !busy;
     }
 
     private void Clear_Click(object? sender, RoutedEventArgs e)

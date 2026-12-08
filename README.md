@@ -6,7 +6,7 @@ Run: `dotnet run --project Life.csproj`
 Tests: `dotnet test`
 
 ## Using it
-- **simulation**: start / stop / step, clear, random fill. Click a cell to toggle it.
+- **simulation**: start / stop / step, clear, random fill; **run N** computes N iterations at once in the background (stops early on a repeat or a dead field, stop cancels it). Click a cell to toggle it.
 - **world**: width and height (3 to 200, content stays centered when resized) and *torus*: on a torus the edges wrap around, otherwise the field is a plane whose edges are walls (beyond them everything is dead; drawn with a thick border).
 - **patterns**: pick a preset or import an `.rle` file, then click the field to stamp it (centered on the cell, on top of what is there). `R` / `F` rotate and flip, right click or `Esc` goes back to toggling single cells.
   Presets: block, beehive, loaf, boat; blinker, toad, beacon, pulsar, pentadecathlon; glider, light/middle/heavyweight spaceship; R-pentomino, diehard, acorn; Gosper glider gun (36x9, needs a field at least 36 wide).

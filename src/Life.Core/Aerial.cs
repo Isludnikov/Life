@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
 
 namespace Life.Core;
 
@@ -165,6 +166,22 @@ public sealed class Aerial
         Iteration++;
 
         return SeenBefore(next) ? StepResult.Cycling : StepResult.Normal;
+    }
+
+    /// <summary>
+    /// Makes up to <paramref name="iterations"/> steps; stops early when the field dies or repeats itself.
+    /// A cancelled run returns <see cref="StepResult.Normal"/> and leaves the field at the iteration reached.
+    /// </summary>
+    public StepResult Run(int iterations, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(iterations);
+        for (var i = 0; i < iterations; i++)
+        {
+            if (cancellationToken.IsCancellationRequested) return StepResult.Normal;
+            var result = Step();
+            if (result != StepResult.Normal) return result;
+        }
+        return StepResult.Normal;
     }
 
     /// <summary>A snapshot of the field; later changes to the field do not affect it.</summary>

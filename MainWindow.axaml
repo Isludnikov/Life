@@ -6,7 +6,7 @@
     <Grid ColumnDefinitions="*,230">
         <local:CellField Grid.Column="0" x:Name="Field" Margin="8" />
         <ScrollViewer Grid.Column="1">
-            <StackPanel Margin="8" Spacing="6">
+            <StackPanel x:Name="Sidebar" Margin="8" Spacing="6">
                 <StackPanel.Styles>
                     <Style Selector="Button">
                         <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -19,14 +19,18 @@
                 </StackPanel.Styles>
 
                 <TextBlock Classes="header" Text="simulation" />
-                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Content="start" Click="Start_Click" />
+                <Grid x:Name="SimulationButtons" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" x:Name="StartButton" Content="start" Click="Start_Click" />
                     <Button Grid.Column="1" Content="stop" Click="Stop_Click" />
-                    <Button Grid.Column="2" Content="step" Click="Step_Click" />
+                    <Button Grid.Column="2" x:Name="StepButton" Content="step" Click="Step_Click" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
                     <Button Grid.Column="0" Content="clear" Click="Clear_Click" />
                     <Button Grid.Column="1" Content="random" Click="Random_Click" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <NumericUpDown Grid.Column="0" x:Name="IterationsInput" Increment="1" FormatString="0" Value="100" />
+                    <Button Grid.Column="1" Content="run N" Click="Run_Click" />
                 </Grid>
 
                 <TextBlock Classes="header" Text="world" />
