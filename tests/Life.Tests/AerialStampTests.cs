@@ -62,6 +62,18 @@ public class AerialStampTests
     }
 
     [Fact]
+    public void Stamp_OnDeadField_ResetsIteration()
+    {
+        var aerial = TestField.Of(9, 9, (4, 4));
+        aerial.Step();
+        Assert.Equal(StepResult.Dead, aerial.Step());
+
+        Assert.True(aerial.Stamp(Presets.Get("block"), 4, 4, out _));
+
+        Assert.Equal(0, aerial.Iteration);
+    }
+
+    [Fact]
     public void Stamp_ClearsHistory()
     {
         var aerial = TestField.Of(9, 9, (1, 2), (2, 2), (3, 2));

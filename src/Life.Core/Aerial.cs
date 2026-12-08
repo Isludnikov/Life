@@ -46,10 +46,12 @@ public sealed class Aerial
 
     public bool Get(int x, int y) => _cells[x][y];
 
+    /// <summary>Changes one cell; editing a dead field starts a new game, so the iteration is reset.</summary>
     public void Set(int x, int y, bool value)
     {
+        var wasEmpty = !AnyAlive();
         _cells[x][y] = value;
-        ClearHistory();
+        AfterEdit(wasEmpty);
     }
 
     /// <summary>Brings each cell to life with the given probability; live cells stay alive.</summary>
@@ -116,12 +118,13 @@ public sealed class Aerial
             return false;
         }
 
+        var wasEmpty = !AnyAlive();
         var (ox, oy) = pattern.Origin(x, y);
         foreach (var (px, py) in pattern.AliveCells())
         {
             if (TryPlace(ox + px, oy + py, out var fx, out var fy)) _cells[fx][fy] = true;
         }
-        ClearHistory();
+        AfterEdit(wasEmpty);
         error = null;
         return true;
     }
@@ -202,6 +205,13 @@ public sealed class Aerial
     {
         Iteration = 0;
         ClearHistory();
+    }
+
+    /// <summary>Cells drawn on a dead field begin a new game; edits of a live field keep the count.</summary>
+    private void AfterEdit(bool wasEmpty)
+    {
+        if (wasEmpty) Restart();
+        else ClearHistory();
     }
 
     private bool SeenBefore(bool[][] cells) => _history.Any(past => CellGrid.Equal(past, cells));

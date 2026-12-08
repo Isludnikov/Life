@@ -32,6 +32,30 @@ public class AerialTests
     }
 
     [Fact]
+    public void Set_OnDeadField_ResetsIteration()
+    {
+        var aerial = TestField.Of(5, 5, (2, 2));
+        aerial.Step();
+        Assert.Equal(StepResult.Dead, aerial.Step());
+        Assert.Equal(1, aerial.Iteration);
+
+        aerial.Set(1, 1, true);
+
+        Assert.Equal(0, aerial.Iteration);
+    }
+
+    [Fact]
+    public void Set_OnLiveField_KeepsIteration()
+    {
+        var aerial = TestField.Of(6, 6, (1, 1), (1, 2), (2, 1), (2, 2));
+        aerial.Step();
+
+        aerial.Set(4, 4, true);
+
+        Assert.Equal(1, aerial.Iteration);
+    }
+
+    [Fact]
     public void Clear_KillsAllCellsAndResetsIteration()
     {
         var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
