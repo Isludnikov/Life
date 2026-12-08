@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>Life.Tests</RootNamespace>
@@ -14,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Life.csproj" />
+    <ProjectReference Include="..\..\src\Life.Core\Life.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

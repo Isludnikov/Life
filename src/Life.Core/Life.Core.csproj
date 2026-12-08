@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Life.Core</RootNamespace>
+    <AssemblyName>Life.Core</AssemblyName>
+  </PropertyGroup>
+
+</Project>

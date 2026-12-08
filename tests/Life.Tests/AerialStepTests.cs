@@ -1,187 +1,186 @@
 using System.Linq;
-using Life.lib;
+using Life.Core;
 
-namespace Life.Tests
+namespace Life.Tests;
+
+public class AerialStepTests
 {
-    public class AerialStepTests
+    private static readonly (int x, int y)[] NeighborsOfCenter =
     {
-        private static readonly (int x, int y)[] NeighborsOfCenter =
+        (1, 1), (2, 1), (3, 1),
+        (1, 2),         (3, 2),
+        (1, 3), (2, 3), (3, 3),
+    };
+
+    [Fact]
+    public void Step_EmptyField_ReturnsDeadAndKeepsIteration()
+    {
+        var aerial = new Aerial(5, 5);
+
+        Assert.Equal(StepResult.Dead, aerial.Step());
+        Assert.Equal(0, aerial.Iteration);
+    }
+
+    [Fact]
+    public void Step_SingleCell_DiesThenFieldIsDead()
+    {
+        var aerial = TestField.Of(5, 5, (2, 2));
+
+        Assert.Equal(StepResult.Normal, aerial.Step());
+        Assert.Empty(TestField.AliveCells(aerial));
+        Assert.Equal(1, aerial.Iteration);
+
+        Assert.Equal(StepResult.Dead, aerial.Step());
+        Assert.Equal(1, aerial.Iteration);
+    }
+
+    [Theory]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 1, false)]
+    [InlineData(false, 2, false)]
+    [InlineData(false, 3, true)]
+    [InlineData(false, 4, false)]
+    [InlineData(false, 5, false)]
+    [InlineData(false, 6, false)]
+    [InlineData(false, 7, false)]
+    [InlineData(false, 8, false)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 2, true)]
+    [InlineData(true, 3, true)]
+    [InlineData(true, 4, false)]
+    [InlineData(true, 5, false)]
+    [InlineData(true, 6, false)]
+    [InlineData(true, 7, false)]
+    [InlineData(true, 8, false)]
+    public void Step_AppliesConwayRules(bool aliveBefore, int neighbors, bool aliveAfter)
+    {
+        var aerial = TestField.Of(5, 5, NeighborsOfCenter.Take(neighbors).ToArray());
+        aerial.Set(2, 2, aliveBefore);
+
+        aerial.Step();
+
+        Assert.Equal(aliveAfter, aerial.Get(2, 2));
+    }
+
+    [Fact]
+    public void Step_Block_IsStillLifeAndCyclesImmediately()
+    {
+        var block = TestField.Cells((1, 1), (1, 2), (2, 1), (2, 2));
+        var aerial = TestField.Of(5, 5, block.ToArray());
+
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+        Assert.Equal(block, TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_Blinker_OscillatesAndCyclesOnSecondStep()
+    {
+        var horizontal = TestField.Cells((1, 2), (2, 2), (3, 2));
+        var vertical = TestField.Cells((2, 1), (2, 2), (2, 3));
+        var aerial = TestField.Of(5, 5, horizontal.ToArray());
+
+        Assert.Equal(StepResult.Normal, aerial.Step());
+        Assert.Equal(vertical, TestField.AliveCells(aerial));
+
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+        Assert.Equal(horizontal, TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_IncrementsIterationEachLiveStep()
+    {
+        var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+
+        for (var i = 1; i <= 5; i++)
         {
-            (1, 1), (2, 1), (3, 1),
-            (1, 2),         (3, 2),
-            (1, 3), (2, 3), (3, 3),
-        };
-
-        [Fact]
-        public void Step_EmptyField_ReturnsDeadAndKeepsIteration()
-        {
-            var aerial = new Aerial(5, 5);
-
-            Assert.Equal(StepResult.DEAD, aerial.Step());
-            Assert.Equal(0, aerial.Iteration);
-        }
-
-        [Fact]
-        public void Step_SingleCell_DiesThenFieldIsDead()
-        {
-            var aerial = TestField.Of(5, 5, (2, 2));
-
-            Assert.Equal(StepResult.NORMAL, aerial.Step());
-            Assert.Empty(TestField.AliveCells(aerial));
-            Assert.Equal(1, aerial.Iteration);
-
-            Assert.Equal(StepResult.DEAD, aerial.Step());
-            Assert.Equal(1, aerial.Iteration);
-        }
-
-        [Theory]
-        [InlineData(false, 0, false)]
-        [InlineData(false, 1, false)]
-        [InlineData(false, 2, false)]
-        [InlineData(false, 3, true)]
-        [InlineData(false, 4, false)]
-        [InlineData(false, 5, false)]
-        [InlineData(false, 6, false)]
-        [InlineData(false, 7, false)]
-        [InlineData(false, 8, false)]
-        [InlineData(true, 0, false)]
-        [InlineData(true, 1, false)]
-        [InlineData(true, 2, true)]
-        [InlineData(true, 3, true)]
-        [InlineData(true, 4, false)]
-        [InlineData(true, 5, false)]
-        [InlineData(true, 6, false)]
-        [InlineData(true, 7, false)]
-        [InlineData(true, 8, false)]
-        public void Step_AppliesConwayRules(bool aliveBefore, int neighbors, bool aliveAfter)
-        {
-            var aerial = TestField.Of(5, 5, NeighborsOfCenter.Take(neighbors).ToArray());
-            aerial.Set(2, 2, aliveBefore);
-
             aerial.Step();
-
-            Assert.Equal(aliveAfter, aerial.Get(2, 2));
+            Assert.Equal(i, aerial.Iteration);
         }
+    }
 
-        [Fact]
-        public void Step_Block_IsStillLifeAndCyclesImmediately()
+    [Fact]
+    public void Step_BlockAcrossCorners_WrapsAroundTorus()
+    {
+        var block = TestField.Cells((0, 0), (0, 4), (4, 0), (4, 4));
+        var aerial = TestField.Of(5, 5, block.ToArray());
+
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+        Assert.Equal(block, TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_BlinkerAcrossEdge_WrapsAroundTorus()
+    {
+        var aerial = TestField.Of(5, 5, (4, 2), (0, 2), (1, 2));
+
+        aerial.Step();
+
+        Assert.Equal(TestField.Cells((0, 1), (0, 2), (0, 3)), TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_Glider_MovesDiagonallyEveryFourSteps()
+    {
+        var glider = new[] { (1, 0), (2, 1), (0, 2), (1, 2), (2, 2) };
+        var aerial = TestField.Of(8, 8, glider);
+
+        for (var i = 0; i < 4; i++) aerial.Step();
+
+        var shifted = glider.Select(c => (c.Item1 + 1, c.Item2 + 1)).ToArray();
+        Assert.Equal(TestField.Cells(shifted), TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_Glider_CyclesOnlyAfterFullLapOfTorus()
+    {
+        // An 8x8 torus brings the glider back to its start after 8 shifts of 4 steps each.
+        var glider = new[] { (1, 0), (2, 1), (0, 2), (1, 2), (2, 2) };
+        var aerial = TestField.Of(8, 8, glider);
+
+        for (var i = 1; i < 32; i++)
         {
-            var block = TestField.Cells((1, 1), (1, 2), (2, 1), (2, 2));
-            var aerial = TestField.Of(5, 5, block.ToArray());
-
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-            Assert.Equal(block, TestField.AliveCells(aerial));
+            Assert.Equal(StepResult.Normal, aerial.Step());
         }
 
-        [Fact]
-        public void Step_Blinker_OscillatesAndCyclesOnSecondStep()
-        {
-            var horizontal = TestField.Cells((1, 2), (2, 2), (3, 2));
-            var vertical = TestField.Cells((2, 1), (2, 2), (2, 3));
-            var aerial = TestField.Of(5, 5, horizontal.ToArray());
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+        Assert.Equal(TestField.Cells(glider), TestField.AliveCells(aerial));
+    }
 
-            Assert.Equal(StepResult.NORMAL, aerial.Step());
-            Assert.Equal(vertical, TestField.AliveCells(aerial));
+    [Fact]
+    public void Set_ClearsHistory()
+    {
+        var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+        aerial.Step();
+        Assert.Equal(StepResult.Cycling, aerial.Step());
 
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-            Assert.Equal(horizontal, TestField.AliveCells(aerial));
-        }
+        // Rewriting a cell with its own value changes nothing but forgets the history.
+        aerial.Set(2, 2, aerial.Get(2, 2));
 
-        [Fact]
-        public void Step_IncrementsIterationEachLiveStep()
-        {
-            var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+        Assert.Equal(StepResult.Normal, aerial.Step());
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+    }
 
-            for (var i = 1; i <= 5; i++)
-            {
-                aerial.Step();
-                Assert.Equal(i, aerial.Iteration);
-            }
-        }
+    [Fact]
+    public void Sow_ClearsHistory()
+    {
+        var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+        aerial.Step();
+        Assert.Equal(StepResult.Cycling, aerial.Step());
 
-        [Fact]
-        public void Step_BlockAcrossCorners_WrapsAroundTorus()
-        {
-            var block = TestField.Cells((0, 0), (0, 4), (4, 0), (4, 4));
-            var aerial = TestField.Of(5, 5, block.ToArray());
+        aerial.Sow(0);
 
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-            Assert.Equal(block, TestField.AliveCells(aerial));
-        }
+        Assert.Equal(StepResult.Normal, aerial.Step());
+    }
 
-        [Fact]
-        public void Step_BlinkerAcrossEdge_WrapsAroundTorus()
-        {
-            var aerial = TestField.Of(5, 5, (4, 2), (0, 2), (1, 2));
+    [Fact]
+    public void ClearHistory_ForgetsPreviousStates()
+    {
+        var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+        aerial.Step();
 
-            aerial.Step();
+        aerial.ClearHistory();
 
-            Assert.Equal(TestField.Cells((0, 1), (0, 2), (0, 3)), TestField.AliveCells(aerial));
-        }
-
-        [Fact]
-        public void Step_Glider_MovesDiagonallyEveryFourSteps()
-        {
-            var glider = new[] { (1, 0), (2, 1), (0, 2), (1, 2), (2, 2) };
-            var aerial = TestField.Of(8, 8, glider);
-
-            for (var i = 0; i < 4; i++) aerial.Step();
-
-            var shifted = glider.Select(c => (c.Item1 + 1, c.Item2 + 1)).ToArray();
-            Assert.Equal(TestField.Cells(shifted), TestField.AliveCells(aerial));
-        }
-
-        [Fact]
-        public void Step_Glider_CyclesOnlyAfterFullLapOfTorus()
-        {
-            // An 8x8 torus brings the glider back to its start after 8 shifts of 4 steps each.
-            var glider = new[] { (1, 0), (2, 1), (0, 2), (1, 2), (2, 2) };
-            var aerial = TestField.Of(8, 8, glider);
-
-            for (var i = 1; i < 32; i++)
-            {
-                Assert.Equal(StepResult.NORMAL, aerial.Step());
-            }
-
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-            Assert.Equal(TestField.Cells(glider), TestField.AliveCells(aerial));
-        }
-
-        [Fact]
-        public void Set_ClearsHistory()
-        {
-            var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
-            aerial.Step();
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-
-            // Rewriting a cell with its own value changes nothing but forgets the history.
-            aerial.Set(2, 2, aerial.Get(2, 2));
-
-            Assert.Equal(StepResult.NORMAL, aerial.Step());
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-        }
-
-        [Fact]
-        public void Sow_ClearsHistory()
-        {
-            var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
-            aerial.Step();
-            Assert.Equal(StepResult.CYCLING, aerial.Step());
-
-            aerial.Sow(0);
-
-            Assert.Equal(StepResult.NORMAL, aerial.Step());
-        }
-
-        [Fact]
-        public void ClearHistory_ForgetsPreviousStates()
-        {
-            var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
-            aerial.Step();
-
-            aerial.ClearHistory();
-
-            Assert.Equal(StepResult.NORMAL, aerial.Step());
-        }
+        Assert.Equal(StepResult.Normal, aerial.Step());
     }
 }
