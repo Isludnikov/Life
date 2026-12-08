@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -259,6 +260,47 @@ public partial class MainWindow : Window
         if (Field.StampPattern is { } pattern) Field.StampPattern = pattern.FlipHorizontal();
     }
 
+    private void Digits_Click(object? sender, RoutedEventArgs e) => WriteDigits();
+
+    private void Digits_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        WriteDigits();
+        e.Handled = true;
+    }
+
+    /// <summary>Turns the typed number into a figure in a 5x7 font and picks it for stamping.</summary>
+    private void WriteDigits()
+    {
+        var digits = DigitsInput.Text?.Trim() ?? "";
+        if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
+        {
+            Status.Text = "type digits 0-9 to write them on the field";
+            return;
+        }
+        AddPattern(DigitFont.ToPattern(digits));
+        // Leave the box, so that R, F and Esc turn and drop the figure.
+        Field.Focus();
+    }
+
+    /// <summary>Puts a figure into the pattern list, or picks the one of that name already there, ready to stamp.</summary>
+    private void AddPattern(Pattern pattern)
+    {
+        var choice = _patterns.FirstOrDefault(c => c.Pattern?.Name == pattern.Name && SameCells(c.Pattern, pattern));
+        if (choice == null)
+        {
+            choice = new PatternChoice(pattern);
+            _patterns.Add(choice);
+        }
+        // Selecting the entry that is already selected raises no change, so set the stamp directly too.
+        PatternInput.SelectedItem = choice;
+        Field.StampPattern = pattern;
+        Status.Text = $"{pattern.Name} ({pattern.Columns}x{pattern.Rows}): click the field to place";
+    }
+
+    private static bool SameCells(Pattern a, Pattern b) =>
+        a.Rows == b.Rows && a.Columns == b.Columns && a.AliveCells().SequenceEqual(b.AliveCells());
+
     // Event handlers have to return void; every exception is caught here, so none escapes the async void.
     // ReSharper disable once AsyncVoidEventHandlerMethod
     private async void Import_Click(object? sender, RoutedEventArgs e)
@@ -316,9 +358,7 @@ public partial class MainWindow : Window
             pattern = Rle.ParseFile(await reader.ReadToEndAsync(), Path.GetFileNameWithoutExtension(file.Name));
         }
 
-        var choice = new PatternChoice(pattern);
-        _patterns.Add(choice);
-        PatternInput.SelectedItem = choice;
+        AddPattern(pattern);
     }
 
     private async Task SaveAsync()

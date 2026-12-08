@@ -4,7 +4,7 @@
         x:Class="Life.MainWindow"
         Title="Life" Height="640" Width="1000">
     <Grid ColumnDefinitions="*,230">
-        <local:CellField Grid.Column="0" x:Name="Field" Margin="8" />
+        <local:CellField Grid.Column="0" x:Name="Field" Margin="8" Focusable="True" FocusAdorner="{x:Null}" />
         <ScrollViewer Grid.Column="1">
             <StackPanel x:Name="Sidebar" Margin="8" Spacing="6">
                 <StackPanel.Styles>
@@ -51,6 +51,11 @@
                     <Button Grid.Column="1" Content="flip (F)" Click="Flip_Click" />
                 </Grid>
                 <Button Content="import .rle…" Click="Import_Click" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <TextBox Grid.Column="0" x:Name="DigitsInput" PlaceholderText="digits, e.g. 1991" MaxLength="30"
+                             KeyDown="Digits_KeyDown" />
+                    <Button Grid.Column="1" Content="write" Click="Digits_Click" />
+                </Grid>
                 <TextBlock Text="click the field to place, right click or Esc to stop"
                            TextWrapping="Wrap" Foreground="Gray" FontSize="12" />
 
