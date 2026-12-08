@@ -1,0 +1,176 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Life.Core;
+
+/// <summary>
+/// Run Length Encoded patterns, the format of Golly and LifeWiki.
+/// RLE lines run top to bottom and characters left to right, so an RLE line is an X (row)
+/// of the field and a character in it a Y (column). In an RLE header <c>x</c> is therefore
+/// the width (<see cref="Aerial.YDimension"/>) and <c>y</c> the height (<see cref="Aerial.XDimension"/>).
+/// </summary>
+public static partial class Rle
+{
+    private const int LineLength = 70;
+
+    /// <summary>The body of an RLE pattern: runs of <c>b</c> (dead) and <c>o</c> (alive), <c>$</c> between rows, <c>!</c> at the end.</summary>
+    public static string Encode(bool[][] cells)
+    {
+        ArgumentNullException.ThrowIfNull(cells);
+        var writer = new RunWriter();
+        var pendingRows = 0;
+        foreach (var row in cells)
+        {
+            var end = Array.LastIndexOf(row, true) + 1;
+            if (end == 0)
+            {
+                pendingRows++;
+                continue;
+            }
+            if (pendingRows > 0) writer.Write(pendingRows, '$');
+            var y = 0;
+            while (y < end)
+            {
+                var start = y;
+                while (y < end && row[y] == row[start]) y++;
+                writer.Write(y - start, row[start] ? 'o' : 'b');
+            }
+            pendingRows = 1;
+        }
+        writer.Write(1, '!');
+        return writer.ToString();
+    }
+
+    /// <summary>Reads an RLE body into a field of the given size.</summary>
+    /// <exception cref="FormatException">The body is malformed or does not fit the size.</exception>
+    public static bool[][] Decode(string body, int rows, int columns)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
+
+        var cells = CellGrid.Create(rows, columns);
+        int x = 0, y = 0, count = 0;
+        var hasCount = false;
+        foreach (var c in body)
+        {
+            if (char.IsDigit(c))
+            {
+                count = checked(count * 10 + (c - '0'));
+                hasCount = true;
+                continue;
+            }
+            if (char.IsWhiteSpace(c))
+            {
+                if (hasCount) throw new FormatException("whitespace inside a run count");
+                continue;
+            }
+
+            var run = hasCount ? count : 1;
+            if (hasCount && run == 0) throw new FormatException("a run count of 0");
+            count = 0;
+            hasCount = false;
+            switch (c)
+            {
+                case '!':
+                    return cells;
+                case '$':
+                    x += run;
+                    y = 0;
+                    break;
+                case 'b':
+                case '.':
+                    y += run;
+                    if (y > columns) throw new FormatException($"row {x + 1} is longer than {columns} cells");
+                    break;
+                case 'o':
+                case 'A':
+                    if (x >= rows) throw new FormatException($"pattern has more than {rows} rows");
+                    if (y + run > columns) throw new FormatException($"row {x + 1} is longer than {columns} cells");
+                    for (var i = 0; i < run; i++) cells[x][y++] = true;
+                    break;
+                default:
+                    throw new FormatException($"unexpected character '{c}' in pattern");
+            }
+        }
+        throw new FormatException("pattern does not end with '!'");
+    }
+
+    /// <summary>
+    /// Reads a whole .rle file: <c>#N</c> gives the name, other <c>#</c> lines are ignored,
+    /// then a header line <c>x = m, y = n, rule = B3/S23</c> and the body.
+    /// Only Conway's rule is accepted; a bounded-grid suffix such as <c>:T20,20</c> is ignored.
+    /// </summary>
+    /// <exception cref="FormatException">The text is not an RLE pattern for Conway's Game of Life.</exception>
+    public static Pattern ParseFile(string text, string fallbackName)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var name = fallbackName;
+        using var reader = new StringReader(text);
+        string? line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            line = line.Trim();
+            if (line.Length == 0) continue;
+            if (line.StartsWith('#'))
+            {
+                if (line.StartsWith("#N", StringComparison.Ordinal) && line.Length > 2) name = line[2..].Trim();
+                continue;
+            }
+            break;
+        }
+        if (line == null) throw new FormatException("no header line 'x = ..., y = ...'");
+
+        var header = HeaderRegex().Match(line);
+        if (!header.Success) throw new FormatException($"invalid header line '{line}'");
+        var width = ParseSize(header.Groups["x"].Value);
+        var height = ParseSize(header.Groups["y"].Value);
+        if (header.Groups["rule"].Success) CheckRule(header.Groups["rule"].Value);
+
+        return new Pattern(name, Decode(reader.ReadToEnd(), height, width));
+    }
+
+    private static int ParseSize(string value)
+    {
+        if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var size)
+            || size <= 0 || size > Config.MaxDimension)
+        {
+            throw new FormatException($"invalid pattern size '{value}'");
+        }
+        return size;
+    }
+
+    private static void CheckRule(string rule)
+    {
+        var colon = rule.IndexOf(':');
+        var core = (colon >= 0 ? rule[..colon] : rule).Trim().ToUpperInvariant();
+        if (core is not ("B3/S23" or "23/3")) throw new FormatException($"unsupported rule '{rule.Trim()}'");
+    }
+
+    [GeneratedRegex(@"^x\s*=\s*(?<x>\d+)\s*,\s*y\s*=\s*(?<y>\d+)\s*(,\s*rule\s*=\s*(?<rule>\S.*?))?\s*$",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex HeaderRegex();
+
+    /// <summary>Writes runs, wrapping lines so that no run is split.</summary>
+    private sealed class RunWriter
+    {
+        private readonly StringBuilder _text = new();
+        private int _lineStart;
+
+        public void Write(int count, char symbol)
+        {
+            var run = count == 1 ? symbol.ToString() : count.ToString(CultureInfo.InvariantCulture) + symbol;
+            if (_text.Length - _lineStart + run.Length > LineLength)
+            {
+                _text.Append('\n');
+                _lineStart = _text.Length;
+            }
+            _text.Append(run);
+        }
+
+        public override string ToString() => _text.ToString();
+    }
+}

@@ -2,25 +2,62 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Life"
         x:Class="Life.MainWindow"
-        Title="Life" Height="450" Width="800">
-    <Grid RowDefinitions="*,100">
-        <local:CellField Grid.Row="0" x:Name="Field" />
-        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*">
-            <Grid.Styles>
-                <Style Selector="Button">
-                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                    <Setter Property="VerticalAlignment" Value="Stretch" />
-                    <Setter Property="HorizontalContentAlignment" Value="Center" />
-                    <Setter Property="VerticalContentAlignment" Value="Center" />
-                </Style>
-            </Grid.Styles>
-            <Button Grid.Column="0" Content="start" Click="Start_Click" />
-            <Button Grid.Column="1" Content="stop" Click="Stop_Click" />
-            <Button Grid.Column="2" Content="clear" Click="Clear_Click" />
-            <Button Grid.Column="3" Content="random" Click="Random_Click" />
-            <Button Grid.Column="4" Content="save" Click="Save_Click" />
-            <Button Grid.Column="5" Content="load" Click="Load_Click" />
-            <TextBlock Grid.Column="6" x:Name="Status" Text="" TextWrapping="Wrap" Margin="4" />
-        </Grid>
+        Title="Life" Height="640" Width="1000">
+    <Grid ColumnDefinitions="*,230">
+        <local:CellField Grid.Column="0" x:Name="Field" Margin="8" />
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Margin="8" Spacing="6">
+                <StackPanel.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                        <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    </Style>
+                    <Style Selector="TextBlock.header">
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                        <Setter Property="Margin" Value="0,8,0,0" />
+                    </Style>
+                </StackPanel.Styles>
+
+                <TextBlock Classes="header" Text="simulation" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" Content="start" Click="Start_Click" />
+                    <Button Grid.Column="1" Content="stop" Click="Stop_Click" />
+                    <Button Grid.Column="2" Content="step" Click="Step_Click" />
+                </Grid>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" Content="clear" Click="Clear_Click" />
+                    <Button Grid.Column="1" Content="random" Click="Random_Click" />
+                </Grid>
+
+                <TextBlock Classes="header" Text="world" />
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="width" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="0" Grid.Column="1" x:Name="WidthInput" Increment="1" FormatString="0" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="height" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Row="1" Grid.Column="1" x:Name="HeightInput" Increment="1" FormatString="0" />
+                </Grid>
+                <Button Content="apply size" Click="ApplySize_Click" />
+                <CheckBox x:Name="TorusInput" Content="torus (edges wrap around)"
+                          IsCheckedChanged="Torus_Changed" />
+
+                <TextBlock Classes="header" Text="patterns" />
+                <ComboBox x:Name="PatternInput" HorizontalAlignment="Stretch" SelectionChanged="Pattern_Changed" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" Content="rotate (R)" Click="Rotate_Click" />
+                    <Button Grid.Column="1" Content="flip (F)" Click="Flip_Click" />
+                </Grid>
+                <Button Content="import .rle…" Click="Import_Click" />
+                <TextBlock Text="click the field to place, right click or Esc to stop"
+                           TextWrapping="Wrap" Foreground="Gray" FontSize="12" />
+
+                <TextBlock Classes="header" Text="file" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button Grid.Column="0" Content="save" Click="Save_Click" />
+                    <Button Grid.Column="1" Content="load" Click="Load_Click" />
+                </Grid>
+
+                <TextBlock x:Name="Status" Text="" TextWrapping="Wrap" Margin="0,8,0,0" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>

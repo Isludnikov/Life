@@ -6,22 +6,23 @@ using System.Linq;
 namespace Life.Core;
 
 /// <summary>
-/// A Game of Life field on a torus: the edges wrap around.
-/// Remembers recent states to tell when the game starts repeating itself.
+/// A Game of Life field. On a torus the edges wrap around; on a plane everything
+/// beyond the edges is dead. Remembers recent states to tell when the game starts repeating itself.
 /// </summary>
 public sealed class Aerial
 {
     private readonly Random _random;
     private readonly Queue<bool[][]> _history = new();
     private bool[][] _cells;
+    private bool _isToroidal;
 
-    public Aerial(int xDimension, int yDimension, Random? random = null)
+    public Aerial(int xDimension, int yDimension, Random? random = null, bool toroidal = Config.DefaultToroidal)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(xDimension);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(yDimension);
+        CheckDimensions(xDimension, yDimension);
 
         XDimension = xDimension;
         YDimension = yDimension;
+        _isToroidal = toroidal;
         _cells = CellGrid.Create(xDimension, yDimension);
         _random = random ?? new Random();
     }
@@ -31,6 +32,17 @@ public sealed class Aerial
     public int YDimension { get; private set; }
 
     public int Iteration { get; private set; }
+
+    /// <summary>True when the edges wrap around; false when cells beyond them are dead.</summary>
+    public bool IsToroidal
+    {
+        get => _isToroidal;
+        set
+        {
+            _isToroidal = value;
+            ClearHistory();
+        }
+    }
 
     public bool Get(int x, int y) => _cells[x][y];
 
@@ -61,6 +73,76 @@ public sealed class Aerial
 
     public void ClearHistory() => _history.Clear();
 
+    /// <summary>
+    /// Changes the size of the field and keeps its content centered;
+    /// what does not fit is cut off.
+    /// </summary>
+    public void Resize(int xDimension, int yDimension)
+    {
+        CheckDimensions(xDimension, yDimension);
+
+        var next = CellGrid.Create(xDimension, yDimension);
+        var dx = (xDimension - XDimension) / 2;
+        var dy = (yDimension - YDimension) / 2;
+        for (var x = 0; x < XDimension; x++)
+        {
+            var nx = x + dx;
+            if (nx < 0 || nx >= xDimension) continue;
+            for (var y = 0; y < YDimension; y++)
+            {
+                var ny = y + dy;
+                if (ny >= 0 && ny < yDimension) next[nx][ny] = _cells[x][y];
+            }
+        }
+
+        XDimension = xDimension;
+        YDimension = yDimension;
+        _cells = next;
+        Restart();
+    }
+
+    /// <summary>
+    /// Brings the live cells of <paramref name="pattern"/> to life with its center on cell (x, y);
+    /// the cells around it are kept. On a torus the pattern wraps around the edges,
+    /// on a plane the part beyond them is cut off. A pattern larger than the field is rejected.
+    /// </summary>
+    public bool Stamp(Pattern pattern, int x, int y, [NotNullWhen(false)] out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(pattern);
+        if (pattern.Rows > XDimension || pattern.Columns > YDimension)
+        {
+            // Sizes read as width x height, the way patterns are usually described.
+            error = $"{pattern.Name} ({pattern.Columns}x{pattern.Rows}) does not fit the field ({YDimension}x{XDimension})";
+            return false;
+        }
+
+        var (ox, oy) = pattern.Origin(x, y);
+        foreach (var (px, py) in pattern.AliveCells())
+        {
+            if (TryPlace(ox + px, oy + py, out var fx, out var fy)) _cells[fx][fy] = true;
+        }
+        ClearHistory();
+        error = null;
+        return true;
+    }
+
+    /// <summary>
+    /// Maps a cell that may lie beyond the edges onto the field:
+    /// wraps it on a torus, rejects it on a plane.
+    /// </summary>
+    public bool TryPlace(int x, int y, out int fieldX, out int fieldY)
+    {
+        if (IsToroidal)
+        {
+            fieldX = Mod(x, XDimension);
+            fieldY = Mod(y, YDimension);
+            return true;
+        }
+        fieldX = x;
+        fieldY = y;
+        return x >= 0 && x < XDimension && y >= 0 && y < YDimension;
+    }
+
     public StepResult Step()
     {
         if (!AnyAlive()) return StepResult.Dead;
@@ -85,16 +167,17 @@ public sealed class Aerial
     /// <summary>A snapshot of the field; later changes to the field do not affect it.</summary>
     public AerialState GetState() => new()
     {
-        Version = Config.Version,
         XDimension = XDimension,
         YDimension = YDimension,
-        Aerial = CellGrid.Clone(_cells),
+        Toroidal = IsToroidal,
+        Generation = Iteration,
+        Cells = CellGrid.Clone(_cells),
     };
 
     public bool LoadState(AerialState? state) => LoadState(state, out _);
 
     /// <summary>
-    /// Replaces the field with a copy of <paramref name="state"/>.
+    /// Replaces the field, its edges and its generation with a copy of <paramref name="state"/>.
     /// An invalid state is rejected and leaves the field unchanged.
     /// </summary>
     public bool LoadState(AerialState? state, [NotNullWhen(false)] out string? error)
@@ -108,8 +191,10 @@ public sealed class Aerial
 
         XDimension = state.XDimension;
         YDimension = state.YDimension;
-        _cells = CellGrid.Clone(state.Aerial!);
-        Restart();
+        _isToroidal = state.Toroidal;
+        _cells = CellGrid.Clone(state.Cells!);
+        ClearHistory();
+        Iteration = state.Generation;
         return true;
     }
 
@@ -135,13 +220,21 @@ public sealed class Aerial
             for (var dy = -1; dy <= 1; dy++)
             {
                 if (dx == 0 && dy == 0) continue;
-                var nx = (x + dx + XDimension) % XDimension;
-                var ny = (y + dy + YDimension) % YDimension;
-                if (_cells[nx][ny]) count++;
+                if (TryPlace(x + dx, y + dy, out var nx, out var ny) && _cells[nx][ny]) count++;
             }
         }
         return count;
     }
+
+    private static void CheckDimensions(int xDimension, int yDimension)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(xDimension);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(yDimension);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(xDimension, Config.MaxDimension);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(yDimension, Config.MaxDimension);
+    }
+
+    private static int Mod(int value, int modulus) => ((value % modulus) + modulus) % modulus;
 
     private bool AnyAlive() => _cells.Any(column => Array.IndexOf(column, true) >= 0);
 }

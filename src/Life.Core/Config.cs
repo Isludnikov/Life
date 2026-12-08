@@ -4,9 +4,16 @@ public static class Config
 {
     public const int XDimension = 33;
     public const int YDimension = 33;
+    public const bool DefaultToroidal = true;
     public const int TimerInterval = 500;
     public const int HistoryLimit = 1000;
 
-    /// <summary>Version of the saved-state format; files with another version are rejected.</summary>
-    public const string Version = "0.1";
+    /// <summary>Smallest side the UI offers; the model itself accepts 1.</summary>
+    public const int MinDimension = 3;
+
+    /// <summary>
+    /// Largest side of a field. The history keeps up to <see cref="HistoryLimit"/> copies of the field,
+    /// so 200x200 already costs about 40 MB.
+    /// </summary>
+    public const int MaxDimension = 200;
 }

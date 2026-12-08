@@ -5,9 +5,12 @@ namespace Life.Tests;
 
 internal static class TestField
 {
-    public static Aerial Of(int width, int height, params (int x, int y)[] alive)
+    public static Aerial Of(int width, int height, params (int x, int y)[] alive) =>
+        Of(width, height, toroidal: true, alive);
+
+    public static Aerial Of(int width, int height, bool toroidal, params (int x, int y)[] alive)
     {
-        var aerial = new Aerial(width, height);
+        var aerial = new Aerial(width, height, toroidal: toroidal);
         foreach (var (x, y) in alive)
         {
             aerial.Set(x, y, true);

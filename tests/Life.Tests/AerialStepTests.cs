@@ -148,6 +148,64 @@ public class AerialStepTests
     }
 
     [Fact]
+    public void Step_BlockAcrossCorners_OnPlane_Dies()
+    {
+        var aerial = TestField.Of(5, 5, toroidal: false, (0, 0), (0, 4), (4, 0), (4, 4));
+
+        aerial.Step();
+
+        Assert.Empty(TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_BlinkerAtEdge_OnPlane_DoesNotWrap()
+    {
+        // A vertical blinker in column 0: on a plane it turns into a horizontal one cut by the wall.
+        var aerial = TestField.Of(5, 5, toroidal: false, (1, 0), (2, 0), (3, 0));
+
+        aerial.Step();
+
+        Assert.Equal(TestField.Cells((2, 0), (2, 1)), TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_BlinkerInside_OnPlane_Oscillates()
+    {
+        var horizontal = TestField.Cells((1, 2), (2, 2), (3, 2));
+        var aerial = TestField.Of(5, 5, toroidal: false, [.. horizontal]);
+
+        Assert.Equal(StepResult.Normal, aerial.Step());
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+        Assert.Equal(horizontal, TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void Step_Glider_OnPlane_HitsTheWallAndSettles()
+    {
+        // On a torus the glider would fly forever; on a plane it crashes into a corner and becomes a block.
+        var glider = new[] { (1, 0), (2, 1), (0, 2), (1, 2), (2, 2) };
+        var aerial = TestField.Of(8, 8, toroidal: false, glider);
+
+        var result = StepResult.Normal;
+        for (var i = 0; i < 100 && result == StepResult.Normal; i++) result = aerial.Step();
+
+        Assert.Equal(StepResult.Cycling, result);
+        Assert.Equal(TestField.Cells((6, 6), (6, 7), (7, 6), (7, 7)), TestField.AliveCells(aerial));
+    }
+
+    [Fact]
+    public void IsToroidal_Change_ClearsHistory()
+    {
+        var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
+        aerial.Step();
+        Assert.Equal(StepResult.Cycling, aerial.Step());
+
+        aerial.IsToroidal = false;
+
+        Assert.Equal(StepResult.Normal, aerial.Step());
+    }
+
+    [Fact]
     public void Set_ClearsHistory()
     {
         var aerial = TestField.Of(5, 5, (1, 2), (2, 2), (3, 2));
