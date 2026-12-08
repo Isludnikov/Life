@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace Life.Core;
 
@@ -29,10 +30,6 @@ public static class CellGrid
     {
         if (a.Length != b.Length) return false;
 
-        for (var x = 0; x < a.Length; x++)
-        {
-            if (!a[x].AsSpan().SequenceEqual(b[x])) return false;
-        }
-        return true;
+        return !a.Where((t, x) => !t.AsSpan().SequenceEqual(b[x])).Any();
     }
 }

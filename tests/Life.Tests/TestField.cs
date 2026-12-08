@@ -28,5 +28,5 @@ internal static class TestField
         return cells;
     }
 
-    public static HashSet<(int x, int y)> Cells(params (int x, int y)[] cells) => new HashSet<(int x, int y)>(cells);
+    public static HashSet<(int x, int y)> Cells(params (int x, int y)[] cells) => [.. cells];
 }

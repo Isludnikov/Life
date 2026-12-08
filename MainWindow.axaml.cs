@@ -1,6 +1,5 @@
 using System;
-using System.IO;
-using System.Text.Json;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -28,8 +27,8 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => Advance();
         _aerial = new Aerial(Config.XDimension, Config.YDimension);
         _aerial.Sow(0.4);
-        field.Aerial = _aerial;
-        field.CellClicked += ToggleCell;
+        Field.Aerial = _aerial;
+        Field.CellClicked += ToggleCell;
     }
 
     private void Advance()
@@ -40,7 +39,7 @@ public partial class MainWindow : Window
         Repaint();
     }
 
-    private void ShowStatus(StepResult result) => console.Text = result switch
+    private void ShowStatus(StepResult result) => Status.Text = result switch
     {
         StepResult.Normal => $"iteration {_aerial.Iteration}",
         StepResult.Dead => $"no survivors at iteration {_aerial.Iteration}",
@@ -48,7 +47,7 @@ public partial class MainWindow : Window
         _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
     };
 
-    private void Repaint() => field.InvalidateVisual();
+    private void Repaint() => Field.InvalidateVisual();
 
     private void ToggleCell(int x, int y)
     {
@@ -76,7 +75,34 @@ public partial class MainWindow : Window
         Repaint();
     }
 
+    // Event handlers have to return void; every exception is caught here, so none escapes the async void.
+    // ReSharper disable once AsyncVoidEventHandlerMethod
     private async void Save_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await SaveAsync();
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"save failed: {ex.Message}";
+        }
+    }
+
+    // ReSharper disable once AsyncVoidEventHandlerMethod
+    private async void Load_Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Status.Text = $"load failed: {ex.Message}";
+        }
+    }
+
+    private async Task SaveAsync()
     {
         using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
@@ -85,20 +111,13 @@ public partial class MainWindow : Window
         });
         if (file == null) return;
 
-        try
-        {
-            await using var stream = await file.OpenWriteAsync();
-            stream.SetLength(0);
-            await AerialStateSerializer.SaveAsync(stream, _aerial.GetState());
-            console.Text = "saved";
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            console.Text = $"save failed: {ex.Message}";
-        }
+        await using var stream = await file.OpenWriteAsync();
+        stream.SetLength(0);
+        await AerialStateSerializer.SaveAsync(stream, _aerial.GetState());
+        Status.Text = "saved";
     }
 
-    private async void Load_Click(object? sender, RoutedEventArgs e)
+    private async Task LoadAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
@@ -110,26 +129,17 @@ public partial class MainWindow : Window
         AerialState? state;
         using (var file = files[0])
         {
-            try
-            {
-                await using var stream = await file.OpenReadAsync();
-                state = await AerialStateSerializer.LoadAsync(stream);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-                                           or JsonException or NotSupportedException)
-            {
-                console.Text = $"load failed: {ex.Message}";
-                return;
-            }
+            await using var stream = await file.OpenReadAsync();
+            state = await AerialStateSerializer.LoadAsync(stream);
         }
 
         _timer.Stop();
         if (!_aerial.LoadState(state, out var error))
         {
-            console.Text = $"load failed: {error}";
+            Status.Text = $"load failed: {error}";
             return;
         }
         Repaint();
-        console.Text = "loaded";
+        Status.Text = "loaded";
     }
 }

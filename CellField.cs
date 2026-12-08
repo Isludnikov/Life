@@ -14,18 +14,16 @@ namespace Life;
 /// </summary>
 public class CellField : Control
 {
-    private static readonly IPen GridPen = new Pen(Brushes.LightGray, 1);
-
-    private Aerial? _aerial;
+    private static readonly IPen GridPen = new Pen(Brushes.LightGray);
 
     public event Action<int, int>? CellClicked;
 
     public Aerial? Aerial
     {
-        get => _aerial;
+        get;
         set
         {
-            _aerial = value;
+            field = value;
             InvalidateVisual();
         }
     }
@@ -82,7 +80,7 @@ public class CellField : Control
     // Square cells, as large as fit, with the field centered in the control.
     private bool TryGetLayout([NotNullWhen(true)] out Aerial? aerial, out double cell, out Point origin)
     {
-        aerial = _aerial;
+        aerial = Aerial;
         cell = 0;
         origin = default;
         if (aerial == null) return false;

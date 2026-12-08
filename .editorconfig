@@ -1,0 +1,4 @@
+root = true
+
+[*.cs]
+resharper_trailing_comma_in_multiline_lists = true

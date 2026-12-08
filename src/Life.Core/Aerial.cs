@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Life.Core;
 
@@ -118,14 +119,7 @@ public sealed class Aerial
         ClearHistory();
     }
 
-    private bool SeenBefore(bool[][] cells)
-    {
-        foreach (var past in _history)
-        {
-            if (CellGrid.Equal(past, cells)) return true;
-        }
-        return false;
-    }
+    private bool SeenBefore(bool[][] cells) => _history.Any(past => CellGrid.Equal(past, cells));
 
     private bool WillLive(int x, int y)
     {
@@ -149,12 +143,5 @@ public sealed class Aerial
         return count;
     }
 
-    private bool AnyAlive()
-    {
-        foreach (var column in _cells)
-        {
-            if (Array.IndexOf(column, true) >= 0) return true;
-        }
-        return false;
-    }
+    private bool AnyAlive() => _cells.Any(column => Array.IndexOf(column, true) >= 0);
 }

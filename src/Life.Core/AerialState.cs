@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 
 namespace Life.Core;
 
@@ -22,10 +23,10 @@ public sealed class AerialState
         if (Version != Config.Version) return $"unsupported version '{Version}'";
         if (XDimension <= 0 || YDimension <= 0) return $"invalid size {XDimension}x{YDimension}";
         if (Aerial == null || Aerial.Length != XDimension) return "field does not match its size";
-        foreach (var column in Aerial)
-        {
-            if (column == null || column.Length != YDimension) return "field does not match its size";
-        }
-        return null;
+        // The state comes from JSON, where a row may be null despite the annotations.
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+        return Aerial.Any(column => column == null || column.Length != YDimension)
+            ? "field does not match its size"
+            : null;
     }
 }

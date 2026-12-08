@@ -6,11 +6,11 @@ namespace Life.Tests;
 public class AerialStepTests
 {
     private static readonly (int x, int y)[] NeighborsOfCenter =
-    {
+    [
         (1, 1), (2, 1), (3, 1),
         (1, 2),         (3, 2),
         (1, 3), (2, 3), (3, 3),
-    };
+    ];
 
     [Fact]
     public void Step_EmptyField_ReturnsDeadAndKeepsIteration()
@@ -55,7 +55,7 @@ public class AerialStepTests
     [InlineData(true, 8, false)]
     public void Step_AppliesConwayRules(bool aliveBefore, int neighbors, bool aliveAfter)
     {
-        var aerial = TestField.Of(5, 5, NeighborsOfCenter.Take(neighbors).ToArray());
+        var aerial = TestField.Of(5, 5, [.. NeighborsOfCenter.Take(neighbors)]);
         aerial.Set(2, 2, aliveBefore);
 
         aerial.Step();
@@ -67,7 +67,7 @@ public class AerialStepTests
     public void Step_Block_IsStillLifeAndCyclesImmediately()
     {
         var block = TestField.Cells((1, 1), (1, 2), (2, 1), (2, 2));
-        var aerial = TestField.Of(5, 5, block.ToArray());
+        var aerial = TestField.Of(5, 5, [.. block]);
 
         Assert.Equal(StepResult.Cycling, aerial.Step());
         Assert.Equal(block, TestField.AliveCells(aerial));
@@ -78,7 +78,7 @@ public class AerialStepTests
     {
         var horizontal = TestField.Cells((1, 2), (2, 2), (3, 2));
         var vertical = TestField.Cells((2, 1), (2, 2), (2, 3));
-        var aerial = TestField.Of(5, 5, horizontal.ToArray());
+        var aerial = TestField.Of(5, 5, [.. horizontal]);
 
         Assert.Equal(StepResult.Normal, aerial.Step());
         Assert.Equal(vertical, TestField.AliveCells(aerial));
@@ -103,7 +103,7 @@ public class AerialStepTests
     public void Step_BlockAcrossCorners_WrapsAroundTorus()
     {
         var block = TestField.Cells((0, 0), (0, 4), (4, 0), (4, 4));
-        var aerial = TestField.Of(5, 5, block.ToArray());
+        var aerial = TestField.Of(5, 5, [.. block]);
 
         Assert.Equal(StepResult.Cycling, aerial.Step());
         Assert.Equal(block, TestField.AliveCells(aerial));
