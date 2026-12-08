@@ -1,6 +1,6 @@
 ﻿using System;
 using System.IO;
-using System.Web.Script.Serialization;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -15,6 +15,9 @@ namespace Life
     /// </summary>
     public partial class MainWindow : Window
     {
+        // AerialStateObject exposes public fields, which System.Text.Json skips by default
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions { IncludeFields = true };
+
         private readonly Aerial _aerial;
         private readonly DispatcherTimer _timer;
         private Button[,] _buttonArray;
@@ -135,7 +138,7 @@ namespace Life
 
             try
             {
-                var json = new JavaScriptSerializer().Serialize(_aerial.GetState());
+                var json = JsonSerializer.Serialize(_aerial.GetState(), JsonOptions);
                 File.WriteAllText(saveFileDialog1.FileName, json);
                 console.Text = "saved";
             }
@@ -162,10 +165,10 @@ namespace Life
             try
             {
                 var text = File.ReadAllText(openFileDialog1.FileName);
-                state = new JavaScriptSerializer().Deserialize<AerialStateObject>(text);
+                state = JsonSerializer.Deserialize<AerialStateObject>(text, JsonOptions);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException
-                                       || ex is ArgumentException || ex is InvalidOperationException)
+                                       || ex is JsonException || ex is NotSupportedException)
             {
                 console.Text = $"load failed: {ex.Message}";
                 return;
