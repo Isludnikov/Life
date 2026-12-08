@@ -11,6 +11,7 @@ Tests: `dotnet test`
 - **patterns**: pick a preset or import an `.rle` file, then click the field to stamp it (centered on the cell, on top of what is there). `R` / `F` rotate and flip, right click or `Esc` goes back to toggling single cells. Type a number into the digits box and press **write** (or `Enter`) to stamp it in a 5x7 pixel font.
   Presets: block, beehive, loaf, boat; blinker, toad, beacon, pulsar, pentadecathlon; glider, light/middle/heavyweight spaceship; R-pentomino, diehard, acorn; Gosper glider gun (36x9, needs a field at least 36 wide).
 - **file**: save and load `.life` files.
+- **language**: English or Russian (Русский). The first start follows the system language; a choice is remembered in `%APPDATA%/Life/settings.json` (`~/.config/Life` on Linux and macOS). Preset names are translated too; the command-line runner always speaks English.
 
 ## Headless runs
 `src/Life.Cli` computes any number of generations without a window, for one file or a batch:
@@ -45,6 +46,6 @@ Files of version 0.1 (`{"Version":"0.1","XDimension":..,"YDimension":..,"Aerial"
 
 ## Layout
 - `src/Life.Core` — the model, no UI dependencies: the field on a torus or a plane (`Aerial`), its snapshot (`AerialState`), the `.life` format (`AerialStateSerializer`), RLE (`Rle`), stampable figures (`Pattern`, `Presets`), numbers in a 5x7 font (`DigitFont`), the unbounded plane (`SparseWorld`).
-- `Life.csproj` (repository root) — the Avalonia app: `MainWindow` and the `CellField` control that draws the field and the stamp preview.
+- `Life.csproj` (repository root) — the Avalonia app: `MainWindow` and the `CellField` control that draws the field and the stamp preview; texts in `Strings.resx` / `Strings.ru.resx`, the language in `Localization.cs`. Messages of `Life.Core` are in `src/Life.Core/Messages*.resx`.
 - `src/Life.Cli` — the headless runner: command line (`Options`), the number seeds (`DigitsCommand`), inputs (`InputResolver`), one run (`Job`), reports (`Summary`).
 - `tests/Life.Tests` — xUnit tests for `Life.Core` and `Life.Cli`.

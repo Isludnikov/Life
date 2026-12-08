@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PatternDoesNotFit" xml:space="preserve">
+    <value>{0} ({1}x{2}) не помещается на поле ({3}x{4})</value>
+  </data>
+  <data name="NoState" xml:space="preserve">
+    <value>нет состояния</value>
+  </data>
+  <data name="InvalidSize" xml:space="preserve">
+    <value>неверный размер {0}x{1}</value>
+  </data>
+  <data name="SizeTooLarge" xml:space="preserve">
+    <value>размер {0}x{1} больше {2}x{3}</value>
+  </data>
+  <data name="InvalidGeneration" xml:space="preserve">
+    <value>неверное поколение {0}</value>
+  </data>
+  <data name="FieldDoesNotMatchSize" xml:space="preserve">
+    <value>поле не совпадает со своим размером</value>
+  </data>
+  <data name="NotLifeDocument" xml:space="preserve">
+    <value>это не документ .life</value>
+  </data>
+  <data name="UnsupportedVersion" xml:space="preserve">
+    <value>неподдерживаемая версия «{0}»</value>
+  </data>
+  <data name="EmptyDocument" xml:space="preserve">
+    <value>пустой документ</value>
+  </data>
+  <data name="NoVersion" xml:space="preserve">
+    <value>в документе нет версии</value>
+  </data>
+  <data name="NoCells" xml:space="preserve">
+    <value>нет клеток</value>
+  </data>
+  <data name="TooManyRows" xml:space="preserve">
+    <value>в фигуре больше строк, чем {0}</value>
+  </data>
+  <data name="RowTooLong" xml:space="preserve">
+    <value>строка {0} длиннее, чем {1} клеток</value>
+  </data>
+  <data name="WhitespaceInRunCount" xml:space="preserve">
+    <value>пробел внутри счётчика повторов</value>
+  </data>
+  <data name="ZeroRunCount" xml:space="preserve">
+    <value>счётчик повторов равен 0</value>
+  </data>
+  <data name="UnexpectedCharacter" xml:space="preserve">
+    <value>неожиданный символ «{0}» в фигуре</value>
+  </data>
+  <data name="NoEndMark" xml:space="preserve">
+    <value>фигура не заканчивается символом «!»</value>
+  </data>
+  <data name="NoHeader" xml:space="preserve">
+    <value>нет строки заголовка «x = ..., y = ...»</value>
+  </data>
+  <data name="InvalidHeader" xml:space="preserve">
+    <value>неверная строка заголовка «{0}»</value>
+  </data>
+  <data name="InvalidNumber" xml:space="preserve">
+    <value>неверное число «{0}»</value>
+  </data>
+  <data name="InvalidPatternSize" xml:space="preserve">
+    <value>неверный размер фигуры «{0}»</value>
+  </data>
+  <data name="UnsupportedRule" xml:space="preserve">
+    <value>неподдерживаемое правило «{0}»</value>
+  </data>
+</root>

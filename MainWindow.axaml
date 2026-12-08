@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Life"
         x:Class="Life.MainWindow"
-        Title="Life" Height="640" Width="1000">
+        Title="{local:Tr WindowTitle}" Height="640" Width="1000">
     <Grid ColumnDefinitions="*,230">
         <local:CellField Grid.Column="0" x:Name="Field" Margin="8" Focusable="True" FocusAdorner="{x:Null}" />
         <ScrollViewer Grid.Column="1">
@@ -18,52 +18,65 @@
                     </Style>
                 </StackPanel.Styles>
 
-                <TextBlock Classes="header" Text="simulation" />
+                <TextBlock Classes="header" Text="{local:Tr Simulation}" />
                 <Grid x:Name="SimulationButtons" ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" x:Name="StartButton" Content="start" Click="Start_Click" />
-                    <Button Grid.Column="1" Content="stop" Click="Stop_Click" />
-                    <Button Grid.Column="2" x:Name="StepButton" Content="step" Click="Step_Click" />
+                    <Button Grid.Column="0" x:Name="StartButton" Content="{local:Tr Start}" Click="Start_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr Stop}" Click="Stop_Click" />
+                    <Button Grid.Column="2" x:Name="StepButton" Content="{local:Tr Step}" Click="Step_Click" />
                 </Grid>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Content="clear" Click="Clear_Click" />
-                    <Button Grid.Column="1" Content="random" Click="Random_Click" />
+                    <Button Grid.Column="0" Content="{local:Tr Clear}" Click="Clear_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr Random}" Click="Random_Click" />
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                     <NumericUpDown Grid.Column="0" x:Name="IterationsInput" Increment="1" FormatString="0" Value="100" />
-                    <Button Grid.Column="1" Content="run N" Click="Run_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr RunN}" Click="Run_Click" />
                 </Grid>
 
-                <TextBlock Classes="header" Text="world" />
+                <TextBlock Classes="header" Text="{local:Tr World}" />
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="4">
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="width" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{local:Tr Width}" VerticalAlignment="Center" />
                     <NumericUpDown Grid.Row="0" Grid.Column="1" x:Name="WidthInput" Increment="1" FormatString="0" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="height" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{local:Tr Height}" VerticalAlignment="Center" />
                     <NumericUpDown Grid.Row="1" Grid.Column="1" x:Name="HeightInput" Increment="1" FormatString="0" />
                 </Grid>
-                <Button Content="apply size" Click="ApplySize_Click" />
-                <CheckBox x:Name="TorusInput" Content="torus (edges wrap around)"
+                <Button Content="{local:Tr ApplySize}" Click="ApplySize_Click" />
+                <CheckBox x:Name="TorusInput" Content="{local:Tr Torus}"
                           IsCheckedChanged="Torus_Changed" />
 
-                <TextBlock Classes="header" Text="patterns" />
-                <ComboBox x:Name="PatternInput" HorizontalAlignment="Stretch" SelectionChanged="Pattern_Changed" />
+                <TextBlock Classes="header" Text="{local:Tr Patterns}" />
+                <ComboBox x:Name="PatternInput" HorizontalAlignment="Stretch" SelectionChanged="Pattern_Changed">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="local:PatternChoice">
+                            <TextBlock Text="{Binding Title}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Content="rotate (R)" Click="Rotate_Click" />
-                    <Button Grid.Column="1" Content="flip (F)" Click="Flip_Click" />
+                    <Button Grid.Column="0" Content="{local:Tr Rotate}" Click="Rotate_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr Flip}" Click="Flip_Click" />
                 </Grid>
-                <Button Content="import .rle…" Click="Import_Click" />
+                <Button Content="{local:Tr ImportRle}" Click="Import_Click" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                    <TextBox Grid.Column="0" x:Name="DigitsInput" PlaceholderText="digits, e.g. 1991" MaxLength="30"
+                    <TextBox Grid.Column="0" x:Name="DigitsInput" PlaceholderText="{local:Tr DigitsPlaceholder}" MaxLength="30"
                              KeyDown="Digits_KeyDown" />
-                    <Button Grid.Column="1" Content="write" Click="Digits_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr Write}" Click="Digits_Click" />
                 </Grid>
-                <TextBlock Text="click the field to place, right click or Esc to stop"
+                <TextBlock Text="{local:Tr PlaceHint}"
                            TextWrapping="Wrap" Foreground="Gray" FontSize="12" />
 
-                <TextBlock Classes="header" Text="file" />
+                <TextBlock Classes="header" Text="{local:Tr File}" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Content="save" Click="Save_Click" />
-                    <Button Grid.Column="1" Content="load" Click="Load_Click" />
+                    <Button Grid.Column="0" Content="{local:Tr Save}" Click="Save_Click" />
+                    <Button Grid.Column="1" Content="{local:Tr Load}" Click="Load_Click" />
                 </Grid>
+
+                <TextBlock Classes="header" Text="{local:Tr Language}" />
+                <!-- Each language is named in itself, so it can be found whatever the current one. -->
+                <ComboBox x:Name="LanguageInput" HorizontalAlignment="Stretch" SelectionChanged="Language_Changed">
+                    <ComboBoxItem Content="English" />
+                    <ComboBoxItem Content="Русский" />
+                </ComboBox>
 
                 <TextBlock x:Name="Status" Text="" TextWrapping="Wrap" Margin="0,8,0,0" />
             </StackPanel>

@@ -130,7 +130,7 @@ public sealed class Aerial
         if (pattern.Rows > XDimension || pattern.Columns > YDimension)
         {
             // Sizes read as width x height, the way patterns are usually described.
-            error = $"{pattern.Name} ({pattern.Columns}x{pattern.Rows}) does not fit the field ({YDimension}x{XDimension})";
+            error = Text.Format(Messages.PatternDoesNotFit, pattern.Name, pattern.Columns, pattern.Rows, YDimension, XDimension);
             return false;
         }
 
@@ -223,7 +223,7 @@ public sealed class Aerial
     {
         if (state == null)
         {
-            error = "no state";
+            error = Messages.NoState;
             return false;
         }
         if (!state.IsValid(out error)) return false;

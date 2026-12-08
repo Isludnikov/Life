@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages that reach the user, in English; Messages.ru.resx holds the Russian ones. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PatternDoesNotFit" xml:space="preserve">
+    <value>{0} ({1}x{2}) does not fit the field ({3}x{4})</value>
+    <comment>0: pattern name; 1x2: pattern width x height; 3x4: field width x height</comment>
+  </data>
+  <data name="NoState" xml:space="preserve">
+    <value>no state</value>
+  </data>
+  <data name="InvalidSize" xml:space="preserve">
+    <value>invalid size {0}x{1}</value>
+  </data>
+  <data name="SizeTooLarge" xml:space="preserve">
+    <value>size {0}x{1} is larger than {2}x{3}</value>
+  </data>
+  <data name="InvalidGeneration" xml:space="preserve">
+    <value>invalid generation {0}</value>
+  </data>
+  <data name="FieldDoesNotMatchSize" xml:space="preserve">
+    <value>field does not match its size</value>
+  </data>
+  <data name="NotLifeDocument" xml:space="preserve">
+    <value>not a .life document</value>
+  </data>
+  <data name="UnsupportedVersion" xml:space="preserve">
+    <value>unsupported version '{0}'</value>
+  </data>
+  <data name="EmptyDocument" xml:space="preserve">
+    <value>empty document</value>
+  </data>
+  <data name="NoVersion" xml:space="preserve">
+    <value>no version in the document</value>
+  </data>
+  <data name="NoCells" xml:space="preserve">
+    <value>no cells</value>
+  </data>
+  <data name="TooManyRows" xml:space="preserve">
+    <value>pattern has more than {0} rows</value>
+  </data>
+  <data name="RowTooLong" xml:space="preserve">
+    <value>row {0} is longer than {1} cells</value>
+  </data>
+  <data name="WhitespaceInRunCount" xml:space="preserve">
+    <value>whitespace inside a run count</value>
+  </data>
+  <data name="ZeroRunCount" xml:space="preserve">
+    <value>a run count of 0</value>
+  </data>
+  <data name="UnexpectedCharacter" xml:space="preserve">
+    <value>unexpected character '{0}' in pattern</value>
+  </data>
+  <data name="NoEndMark" xml:space="preserve">
+    <value>pattern does not end with '!'</value>
+  </data>
+  <data name="NoHeader" xml:space="preserve">
+    <value>no header line 'x = ..., y = ...'</value>
+  </data>
+  <data name="InvalidHeader" xml:space="preserve">
+    <value>invalid header line '{0}'</value>
+  </data>
+  <data name="InvalidNumber" xml:space="preserve">
+    <value>invalid number '{0}'</value>
+  </data>
+  <data name="InvalidPatternSize" xml:space="preserve">
+    <value>invalid pattern size '{0}'</value>
+  </data>
+  <data name="UnsupportedRule" xml:space="preserve">
+    <value>unsupported rule '{0}'</value>
+  </data>
+</root>

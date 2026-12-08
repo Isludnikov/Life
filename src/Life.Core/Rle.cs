@@ -56,10 +56,10 @@ public static partial class Rle
         var cells = CellGrid.Create(rows, columns);
         foreach (var run in Runs(body))
         {
-            if (run.Alive && run.Row >= rows) throw new FormatException($"pattern has more than {rows} rows");
+            if (run.Alive && run.Row >= rows) throw new FormatException(Text.Format(Messages.TooManyRows, rows));
             if (run.Column + run.Count > columns)
             {
-                throw new FormatException($"row {run.Row + 1} is longer than {columns} cells");
+                throw new FormatException(Text.Format(Messages.RowTooLong, run.Row + 1, columns));
             }
             if (!run.Alive) continue;
             for (var i = 0; i < run.Count; i++) cells[run.Row][run.Column + i] = true;
@@ -86,12 +86,12 @@ public static partial class Rle
             }
             if (char.IsWhiteSpace(c))
             {
-                if (hasCount) throw new FormatException("whitespace inside a run count");
+                if (hasCount) throw new FormatException(Messages.WhitespaceInRunCount);
                 continue;
             }
 
             var run = hasCount ? count : 1;
-            if (hasCount && run == 0) throw new FormatException("a run count of 0");
+            if (hasCount && run == 0) throw new FormatException(Messages.ZeroRunCount);
             count = 0;
             hasCount = false;
             switch (c)
@@ -113,10 +113,10 @@ public static partial class Rle
                     y += run;
                     break;
                 default:
-                    throw new FormatException($"unexpected character '{c}' in pattern");
+                    throw new FormatException(Text.Format(Messages.UnexpectedCharacter, c));
             }
         }
-        throw new FormatException("pattern does not end with '!'");
+        throw new FormatException(Messages.NoEndMark);
     }
 
     /// <summary>
@@ -246,10 +246,10 @@ public static partial class Rle
             }
             break;
         }
-        if (line == null) throw new FormatException("no header line 'x = ..., y = ...'");
+        if (line == null) throw new FormatException(Messages.NoHeader);
 
         var header = HeaderRegex().Match(line);
-        if (!header.Success) throw new FormatException($"invalid header line '{line}'");
+        if (!header.Success) throw new FormatException(Text.Format(Messages.InvalidHeader, line));
         if (header.Groups["rule"].Success) CheckRule(header.Groups["rule"].Value);
         return header;
     }
@@ -259,14 +259,14 @@ public static partial class Rle
     private static long ParseNumber(string value) =>
         long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
             ? number
-            : throw new FormatException($"invalid number '{value}'");
+            : throw new FormatException(Text.Format(Messages.InvalidNumber, value));
 
     private static int ParseSize(string value)
     {
         if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var size)
             || size <= 0 || size > Config.MaxDimension)
         {
-            throw new FormatException($"invalid pattern size '{value}'");
+            throw new FormatException(Text.Format(Messages.InvalidPatternSize, value));
         }
         return size;
     }
@@ -275,7 +275,7 @@ public static partial class Rle
     {
         var colon = rule.IndexOf(':');
         var core = (colon >= 0 ? rule[..colon] : rule).Trim().ToUpperInvariant();
-        if (core is not ("B3/S23" or "23/3")) throw new FormatException($"unsupported rule '{rule.Trim()}'");
+        if (core is not ("B3/S23" or "23/3")) throw new FormatException(Text.Format(Messages.UnsupportedRule, rule.Trim()));
     }
 
     [GeneratedRegex(@"^x\s*=\s*(?<x>\d+)\s*,\s*y\s*=\s*(?<y>\d+)\s*(,\s*rule\s*=\s*(?<rule>\S.*?))?\s*$",

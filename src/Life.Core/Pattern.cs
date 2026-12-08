@@ -78,5 +78,8 @@ public sealed class Pattern
         return new Pattern(Name, flipped);
     }
 
+    /// <summary>The same figure under another name, such as its name in the user's language.</summary>
+    public Pattern WithName(string name) => new(name, Cells);
+
     public override string ToString() => Name;
 }

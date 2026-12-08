@@ -5,4 +5,13 @@
     <AssemblyName>Life.Core</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Messages for the user; the language follows CultureInfo.CurrentUICulture. -->
+    <EmbeddedResource Update="Messages.resx"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="Life.Core"
+                      StronglyTypedClassName="Messages"
+                      StronglyTypedFileName="$(IntermediateOutputPath)Messages.Designer.cs" />
+  </ItemGroup>
+
 </Project>

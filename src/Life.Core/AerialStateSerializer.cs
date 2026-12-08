@@ -59,22 +59,22 @@ public static class AerialStateSerializer
 
     private static AerialState FromNode(JsonNode? node)
     {
-        if (node is not JsonObject document) throw new FormatException("not a .life document");
+        if (node is not JsonObject document) throw new FormatException(Messages.NotLifeDocument);
 
         if (document["Version"] is JsonValue legacy)
         {
             var version = legacy.TryGetValue<string>(out var text) ? text : legacy.ToJsonString();
-            if (version != LegacyVersion) throw new FormatException($"unsupported version '{version}'");
-            return FromV1(document.Deserialize<FileV1>() ?? throw new FormatException("empty document"));
+            if (version != LegacyVersion) throw new FormatException(Text.Format(Messages.UnsupportedVersion, version));
+            return FromV1(document.Deserialize<FileV1>() ?? throw new FormatException(Messages.EmptyDocument));
         }
 
         if (document["version"] is JsonValue current && current.TryGetValue<int>(out var number))
         {
-            if (number != CurrentVersion) throw new FormatException($"unsupported version '{number}'");
-            return FromV2(document.Deserialize<FileV2>(Options) ?? throw new FormatException("empty document"));
+            if (number != CurrentVersion) throw new FormatException(Text.Format(Messages.UnsupportedVersion, number));
+            return FromV2(document.Deserialize<FileV2>(Options) ?? throw new FormatException(Messages.EmptyDocument));
         }
 
-        throw new FormatException("no version in the document");
+        throw new FormatException(Messages.NoVersion);
     }
 
     private static AerialState FromV1(FileV1 file) => new()
@@ -90,7 +90,7 @@ public static class AerialStateSerializer
     {
         if (file.Rows <= 0 || file.Columns <= 0 || file.Rows > Config.MaxDimension || file.Columns > Config.MaxDimension)
         {
-            throw new FormatException($"invalid size {file.Rows}x{file.Columns}");
+            throw new FormatException(Text.Format(Messages.InvalidSize, file.Rows, file.Columns));
         }
         return new AerialState
         {
@@ -98,7 +98,7 @@ public static class AerialStateSerializer
             YDimension = file.Columns,
             Toroidal = file.Toroidal,
             Generation = file.Generation,
-            Cells = Rle.Decode(file.Cells ?? throw new FormatException("no cells"), file.Rows, file.Columns),
+            Cells = Rle.Decode(file.Cells ?? throw new FormatException(Messages.NoCells), file.Rows, file.Columns),
         };
     }
 

@@ -15,22 +15,15 @@ namespace Life;
 
 public partial class MainWindow : Window
 {
-    private static readonly FilePickerFileType LifeFiles = new("life files")
-    {
-        Patterns = ["*.life"],
-    };
-
-    private static readonly FilePickerFileType RleFiles = new("RLE patterns")
-    {
-        Patterns = ["*.rle"],
-    };
-
     private readonly Aerial _aerial;
     private readonly DispatcherTimer _timer;
     private readonly ObservableCollection<PatternChoice> _patterns = [PatternChoice.None];
 
     /// <summary>Set while "run N" computes in the background; the model must not be touched meanwhile.</summary>
     private CancellationTokenSource? _run;
+
+    /// <summary>Makes the status text, so that it can be told again in another language.</summary>
+    private Func<string>? _status;
 
     public MainWindow()
     {
@@ -52,10 +45,13 @@ public partial class MainWindow : Window
         }
         IterationsInput.Minimum = 1;
         IterationsInput.Maximum = Config.MaxRunIterations;
-        foreach (var preset in Presets.All) _patterns.Add(new PatternChoice(preset));
+        foreach (var preset in Presets.All) _patterns.Add(PatternChoice.Preset(preset));
         PatternInput.ItemsSource = _patterns;
         PatternInput.SelectedIndex = 0;
         ShowWorldSettings();
+
+        LanguageInput.SelectedIndex = Equals(Loc.Instance.Culture, Loc.Russian) ? 1 : 0;
+        Loc.Instance.CultureChanged += ShowLanguage;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -85,6 +81,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _run?.Cancel();
+        Loc.Instance.CultureChanged -= ShowLanguage;
         base.OnClosed(e);
     }
 
@@ -96,13 +93,46 @@ public partial class MainWindow : Window
         Repaint();
     }
 
-    private void ShowStatus(StepResult result) => Status.Text = result switch
+    private void ShowStatus(StepResult result)
     {
-        StepResult.Normal => $"iteration {_aerial.Iteration}",
-        StepResult.Dead => $"no survivors at iteration {_aerial.Iteration}",
-        StepResult.Cycling => $"deadlock at iteration {_aerial.Iteration}",
-        _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
-    };
+        var key = result switch
+        {
+            StepResult.Normal => "StatusIteration",
+            StepResult.Dead => "StatusDead",
+            StepResult.Cycling => "StatusCycling",
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, null),
+        };
+        SetStatus(key, _aerial.Iteration);
+    }
+
+    /// <summary>Shows a text of <see cref="Strings"/> filled in with the arguments, and again after the language changes.</summary>
+    private void SetStatus(string key, params object?[] args) => SetStatus(() => Loc.Instance.Format(key, args));
+
+    private void SetStatus(Func<string> text)
+    {
+        _status = text;
+        Status.Text = text();
+    }
+
+    /// <summary>Shows a message that was made in one language, such as an error from Life.Core.</summary>
+    private void SetStatusText(string text) => SetStatus(() => text);
+
+    private PatternChoice? SelectedChoice => PatternInput.SelectedItem as PatternChoice;
+
+    /// <summary>Tells the texts made in code again in the new language; the bound ones update themselves.</summary>
+    private void ShowLanguage()
+    {
+        foreach (var choice in _patterns) choice.Refresh();
+        // The figure in hand keeps its turn, only its name changes.
+        if (SelectedChoice is { IsPreset: true } selected && Field.StampPattern is { } pattern)
+        {
+            Field.StampPattern = pattern.WithName(selected.Title);
+        }
+        Status.Text = _status?.Invoke() ?? "";
+    }
+
+    private void Language_Changed(object? sender, SelectionChangedEventArgs e) =>
+        Loc.Instance.Choose(LanguageInput.SelectedIndex == 1 ? Loc.Russian : Loc.English);
 
     private void Repaint() => Field.InvalidateVisual();
 
@@ -118,7 +148,8 @@ public partial class MainWindow : Window
     {
         if (Field.StampPattern is { } pattern)
         {
-            Status.Text = _aerial.Stamp(pattern, x, y, out var error) ? $"placed {pattern.Name}" : error;
+            if (_aerial.Stamp(pattern, x, y, out var error)) SetStatus("Placed", (object?)SelectedChoice ?? pattern.Name);
+            else SetStatusText(error);
         }
         else
         {
@@ -156,7 +187,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Status.Text = $"run failed: {ex.Message}";
+            SetStatus("RunFailed", ex.Message);
         }
     }
 
@@ -165,7 +196,7 @@ public partial class MainWindow : Window
     {
         if (IterationsInput.Value is not { } value)
         {
-            Status.Text = "enter the number of iterations";
+            SetStatus("EnterIterations");
             return;
         }
 
@@ -176,14 +207,14 @@ public partial class MainWindow : Window
         var token = run.Token;
         // Iteration is an int, so reading it while the background thread steps is safe.
         var progress = new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Normal,
-            (_, _) => Status.Text = $"computing: iteration {_aerial.Iteration} of {target}");
+            (_, _) => SetStatus("Computing", _aerial.Iteration, target));
         _run = run;
         SetBusy(true);
         progress.Start();
         try
         {
             var result = await Task.Run(() => _aerial.Run(iterations, token));
-            if (token.IsCancellationRequested) Status.Text = $"stopped at iteration {_aerial.Iteration}";
+            if (token.IsCancellationRequested) SetStatus("StoppedAt", _aerial.Iteration);
             else ShowStatus(result);
         }
         finally
@@ -223,13 +254,13 @@ public partial class MainWindow : Window
     {
         if (WidthInput.Value is not { } width || HeightInput.Value is not { } height)
         {
-            Status.Text = "enter width and height";
+            SetStatus("EnterSize");
             return;
         }
 
         _timer.Stop();
         _aerial.Resize((int)height, (int)width);
-        Status.Text = $"field is {_aerial.YDimension}x{_aerial.XDimension}";
+        SetStatus("FieldSize", _aerial.YDimension, _aerial.XDimension);
         Repaint();
     }
 
@@ -239,15 +270,16 @@ public partial class MainWindow : Window
         if (toroidal == _aerial.IsToroidal) return;
 
         _aerial.IsToroidal = toroidal;
-        Status.Text = toroidal ? "edges wrap around" : "edges are walls";
+        SetStatus(toroidal ? "EdgesWrap" : "EdgesWalls");
         Repaint();
     }
 
     private void Pattern_Changed(object? sender, SelectionChangedEventArgs e)
     {
-        var pattern = (PatternInput.SelectedItem as PatternChoice)?.Pattern;
+        var choice = SelectedChoice;
+        var pattern = choice?.Stamp;
         Field.StampPattern = pattern;
-        if (pattern != null) Status.Text = $"{pattern.Name} ({pattern.Columns}x{pattern.Rows}): click the field to place";
+        if (pattern != null) ShowPatternReady(choice!, pattern);
     }
 
     private void Rotate_Click(object? sender, RoutedEventArgs e)
@@ -275,7 +307,7 @@ public partial class MainWindow : Window
         var digits = DigitsInput.Text?.Trim() ?? "";
         if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
         {
-            Status.Text = "type digits 0-9 to write them on the field";
+            SetStatus("TypeDigits");
             return;
         }
         AddPattern(DigitFont.ToPattern(digits));
@@ -289,14 +321,18 @@ public partial class MainWindow : Window
         var choice = _patterns.FirstOrDefault(c => c.Pattern?.Name == pattern.Name && SameCells(c.Pattern, pattern));
         if (choice == null)
         {
-            choice = new PatternChoice(pattern);
+            choice = PatternChoice.Custom(pattern);
             _patterns.Add(choice);
         }
         // Selecting the entry that is already selected raises no change, so set the stamp directly too.
         PatternInput.SelectedItem = choice;
         Field.StampPattern = pattern;
-        Status.Text = $"{pattern.Name} ({pattern.Columns}x{pattern.Rows}): click the field to place";
+        ShowPatternReady(choice, pattern);
     }
+
+    // The choice, not the name, goes into the text: it names the figure in the language of the moment.
+    private void ShowPatternReady(PatternChoice choice, Pattern pattern) =>
+        SetStatus("PatternReady", choice, pattern.Columns, pattern.Rows);
 
     private static bool SameCells(Pattern a, Pattern b) =>
         a.Rows == b.Rows && a.Columns == b.Columns && a.AliveCells().SequenceEqual(b.AliveCells());
@@ -311,7 +347,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Status.Text = $"import failed: {ex.Message}";
+            SetStatus("ImportFailed", ex.Message);
         }
     }
 
@@ -324,7 +360,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Status.Text = $"save failed: {ex.Message}";
+            SetStatus("SaveFailed", ex.Message);
         }
     }
 
@@ -337,7 +373,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Status.Text = $"load failed: {ex.Message}";
+            SetStatus("LoadFailed", ex.Message);
         }
     }
 
@@ -346,7 +382,7 @@ public partial class MainWindow : Window
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false,
-            FileTypeFilter = [RleFiles, FilePickerFileTypes.All],
+            FileTypeFilter = [RleFiles(), FilePickerFileTypes.All],
         });
         if (files.Count == 0) return;
 
@@ -366,14 +402,14 @@ public partial class MainWindow : Window
         using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             DefaultExtension = "life",
-            FileTypeChoices = [LifeFiles, FilePickerFileTypes.All],
+            FileTypeChoices = [LifeFiles(), FilePickerFileTypes.All],
         });
         if (file == null) return;
 
         await using var stream = await file.OpenWriteAsync();
         stream.SetLength(0);
         await AerialStateSerializer.SaveAsync(stream, _aerial.GetState());
-        Status.Text = "saved";
+        SetStatus("Saved");
     }
 
     private async Task LoadAsync()
@@ -381,7 +417,7 @@ public partial class MainWindow : Window
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false,
-            FileTypeFilter = [LifeFiles, FilePickerFileTypes.All],
+            FileTypeFilter = [LifeFiles(), FilePickerFileTypes.All],
         });
         if (files.Count == 0) return;
 
@@ -395,21 +431,15 @@ public partial class MainWindow : Window
         _timer.Stop();
         if (!_aerial.LoadState(state, out var error))
         {
-            Status.Text = $"load failed: {error}";
+            SetStatus("LoadFailed", error);
             return;
         }
         ShowWorldSettings();
         Repaint();
-        Status.Text = $"loaded {_aerial.YDimension}x{_aerial.XDimension}, iteration {_aerial.Iteration}";
+        SetStatus("Loaded", _aerial.YDimension, _aerial.XDimension, _aerial.Iteration);
     }
 
-    /// <summary>An entry of the pattern list; <see cref="None"/> means clicks toggle single cells.</summary>
-    private sealed class PatternChoice(Pattern? pattern)
-    {
-        public static readonly PatternChoice None = new(null);
+    private static FilePickerFileType LifeFiles() => new(Loc.Instance["LifeFiles"]) { Patterns = ["*.life"] };
 
-        public Pattern? Pattern { get; } = pattern;
-
-        public override string ToString() => Pattern?.Name ?? "— single cells —";
-    }
+    private static FilePickerFileType RleFiles() => new(Loc.Instance["RlePatterns"]) { Patterns = ["*.rle"] };
 }

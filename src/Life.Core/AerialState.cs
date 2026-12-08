@@ -26,17 +26,17 @@ public sealed class AerialState
 
     private string? Validate()
     {
-        if (XDimension <= 0 || YDimension <= 0) return $"invalid size {XDimension}x{YDimension}";
+        if (XDimension <= 0 || YDimension <= 0) return Text.Format(Messages.InvalidSize, XDimension, YDimension);
         if (XDimension > Config.MaxDimension || YDimension > Config.MaxDimension)
         {
-            return $"size {XDimension}x{YDimension} is larger than {Config.MaxDimension}x{Config.MaxDimension}";
+            return Text.Format(Messages.SizeTooLarge, XDimension, YDimension, Config.MaxDimension, Config.MaxDimension);
         }
-        if (Generation < 0) return $"invalid generation {Generation}";
-        if (Cells == null || Cells.Length != XDimension) return "field does not match its size";
+        if (Generation < 0) return Text.Format(Messages.InvalidGeneration, Generation);
+        if (Cells == null || Cells.Length != XDimension) return Messages.FieldDoesNotMatchSize;
         // The state may come from JSON, where a row may be null despite the annotations.
         // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
         return Cells.Any(column => column == null || column.Length != YDimension)
-            ? "field does not match its size"
+            ? Messages.FieldDoesNotMatchSize
             : null;
     }
 }

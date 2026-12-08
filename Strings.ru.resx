@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Жизнь</value>
+  </data>
+  <data name="Simulation" xml:space="preserve">
+    <value>симуляция</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>пуск</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>стоп</value>
+  </data>
+  <data name="Step" xml:space="preserve">
+    <value>шаг</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>очистить</value>
+  </data>
+  <data name="Random" xml:space="preserve">
+    <value>случайно</value>
+  </data>
+  <data name="RunN" xml:space="preserve">
+    <value>N шагов</value>
+  </data>
+  <data name="World" xml:space="preserve">
+    <value>мир</value>
+  </data>
+  <data name="Width" xml:space="preserve">
+    <value>ширина</value>
+  </data>
+  <data name="Height" xml:space="preserve">
+    <value>высота</value>
+  </data>
+  <data name="ApplySize" xml:space="preserve">
+    <value>применить размер</value>
+  </data>
+  <data name="Torus" xml:space="preserve">
+    <value>тор (края замкнуты)</value>
+  </data>
+  <data name="Patterns" xml:space="preserve">
+    <value>фигуры</value>
+  </data>
+  <data name="Rotate" xml:space="preserve">
+    <value>повернуть (R)</value>
+  </data>
+  <data name="Flip" xml:space="preserve">
+    <value>отразить (F)</value>
+  </data>
+  <data name="ImportRle" xml:space="preserve">
+    <value>импорт .rle…</value>
+  </data>
+  <data name="DigitsPlaceholder" xml:space="preserve">
+    <value>цифры, напр. 1991</value>
+  </data>
+  <data name="Write" xml:space="preserve">
+    <value>написать</value>
+  </data>
+  <data name="PlaceHint" xml:space="preserve">
+    <value>щёлкните по полю, чтобы поставить; правый щелчок или Esc — отмена</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>файл</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>сохранить</value>
+  </data>
+  <data name="Load" xml:space="preserve">
+    <value>загрузить</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>язык</value>
+  </data>
+  <data name="SingleCells" xml:space="preserve">
+    <value>— отдельные клетки —</value>
+  </data>
+  <data name="LifeFiles" xml:space="preserve">
+    <value>файлы life</value>
+  </data>
+  <data name="RlePatterns" xml:space="preserve">
+    <value>фигуры RLE</value>
+  </data>
+  <data name="StatusIteration" xml:space="preserve">
+    <value>итерация {0}</value>
+  </data>
+  <data name="StatusDead" xml:space="preserve">
+    <value>на итерации {0} никто не выжил</value>
+  </data>
+  <data name="StatusCycling" xml:space="preserve">
+    <value>зацикливание на итерации {0}</value>
+  </data>
+  <data name="RunFailed" xml:space="preserve">
+    <value>ошибка расчёта: {0}</value>
+  </data>
+  <data name="EnterIterations" xml:space="preserve">
+    <value>введите число итераций</value>
+  </data>
+  <data name="Computing" xml:space="preserve">
+    <value>расчёт: итерация {0} из {1}</value>
+  </data>
+  <data name="StoppedAt" xml:space="preserve">
+    <value>остановлено на итерации {0}</value>
+  </data>
+  <data name="EnterSize" xml:space="preserve">
+    <value>введите ширину и высоту</value>
+  </data>
+  <data name="FieldSize" xml:space="preserve">
+    <value>поле {0}x{1}</value>
+  </data>
+  <data name="EdgesWrap" xml:space="preserve">
+    <value>края замкнуты</value>
+  </data>
+  <data name="EdgesWalls" xml:space="preserve">
+    <value>края — стены</value>
+  </data>
+  <data name="PatternReady" xml:space="preserve">
+    <value>{0} ({1}x{2}): щёлкните по полю, чтобы поставить</value>
+  </data>
+  <data name="Placed" xml:space="preserve">
+    <value>поставлено: {0}</value>
+  </data>
+  <data name="TypeDigits" xml:space="preserve">
+    <value>введите цифры 0–9, чтобы написать их на поле</value>
+  </data>
+  <data name="ImportFailed" xml:space="preserve">
+    <value>ошибка импорта: {0}</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>ошибка сохранения: {0}</value>
+  </data>
+  <data name="LoadFailed" xml:space="preserve">
+    <value>ошибка загрузки: {0}</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>сохранено</value>
+  </data>
+  <data name="Loaded" xml:space="preserve">
+    <value>загружено {0}x{1}, итерация {2}</value>
+  </data>
+  <data name="Preset_block" xml:space="preserve">
+    <value>блок</value>
+  </data>
+  <data name="Preset_beehive" xml:space="preserve">
+    <value>улей</value>
+  </data>
+  <data name="Preset_loaf" xml:space="preserve">
+    <value>каравай</value>
+  </data>
+  <data name="Preset_boat" xml:space="preserve">
+    <value>лодка</value>
+  </data>
+  <data name="Preset_blinker" xml:space="preserve">
+    <value>мигалка</value>
+  </data>
+  <data name="Preset_toad" xml:space="preserve">
+    <value>жаба</value>
+  </data>
+  <data name="Preset_beacon" xml:space="preserve">
+    <value>маяк</value>
+  </data>
+  <data name="Preset_pulsar" xml:space="preserve">
+    <value>пульсар</value>
+  </data>
+  <data name="Preset_pentadecathlon" xml:space="preserve">
+    <value>пентадекатлон</value>
+  </data>
+  <data name="Preset_glider" xml:space="preserve">
+    <value>глайдер</value>
+  </data>
+  <data name="Preset_lightweight_spaceship" xml:space="preserve">
+    <value>лёгкий корабль</value>
+  </data>
+  <data name="Preset_middleweight_spaceship" xml:space="preserve">
+    <value>средний корабль</value>
+  </data>
+  <data name="Preset_heavyweight_spaceship" xml:space="preserve">
+    <value>тяжёлый корабль</value>
+  </data>
+  <data name="Preset_R_pentomino" xml:space="preserve">
+    <value>R-пентамино</value>
+  </data>
+  <data name="Preset_diehard" xml:space="preserve">
+    <value>долгожитель</value>
+  </data>
+  <data name="Preset_acorn" xml:space="preserve">
+    <value>жёлудь</value>
+  </data>
+  <data name="Preset_Gosper_glider_gun" xml:space="preserve">
+    <value>ружьё Госпера</value>
+  </data>
+</root>
