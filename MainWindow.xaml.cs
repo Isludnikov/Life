@@ -1,10 +1,10 @@
 ﻿using System;
 using System.IO;
-using System.Timers;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Life.lib;
 using Microsoft.Win32;
 
@@ -16,37 +16,37 @@ namespace Life
     public partial class MainWindow : Window
     {
         private readonly Aerial _aerial;
-        private readonly Timer _timer;
+        private readonly DispatcherTimer _timer;
         private Button[,] _buttonArray;
         public MainWindow()
         {
             InitializeComponent();
-            _timer = new Timer(Config.TimerInterval);
-            _timer.Elapsed += OnTimer;
+            // DispatcherTimer ticks on the UI thread, so the model is never touched concurrently
+            // by the timer and by user clicks, and ticks cannot overlap.
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Config.TimerInterval) };
+            _timer.Tick += OnTimer;
             _aerial = new Aerial(Config.XDimension, Config.YDimension);
             CreateEnvironment();
             _aerial.Sow(0.4);
             Repaint();
-            InnerSave(".\\autosave" + DateTimeOffset.UtcNow.ToUnixTimeSeconds() + ".life");
         }
-        private void OnTimer(object sender, ElapsedEventArgs e)
+        private void OnTimer(object sender, EventArgs e)
         {
             switch (_aerial.Step())
             {
                 case StepResult.NORMAL:
-                    Dispatcher.Invoke(() => console.Text = $"iteration {_aerial.Iteration}");
+                    console.Text = $"iteration {_aerial.Iteration}";
                     break;
                 case StepResult.DEAD:
-                    Dispatcher.Invoke(() => console.Text = $"no survivors at iteration {_aerial.Iteration}");
-                    Stop_Click(sender, null);
+                    console.Text = $"no survivors at iteration {_aerial.Iteration}";
+                    _timer.Stop();
                     break;
                 case StepResult.CYCLING:
-                    Dispatcher.Invoke(() => console.Text = $"deadlock at iteration {_aerial.Iteration}");
-                    Stop_Click(sender, null);
+                    console.Text = $"deadlock at iteration {_aerial.Iteration}";
+                    _timer.Stop();
                     break;
-
             }
-            Dispatcher.Invoke(Repaint);
+            Repaint();
         }
         private void Repaint()
         {
@@ -54,22 +54,13 @@ namespace Life
             {
                 for (var j = 0; j < _aerial.YDimension; j++)
                 {
-                    _buttonArray[k, j].Background = _aerial.Get(k, j) ? Brushes.Black : Brushes.White;
+                    RepaintCell(k, j);
                 }
             }
         }
-        private void Repaint(int x, int y)
+        private void RepaintCell(int x, int y)
         {
-            for (var k = 0; k < _aerial.XDimension; k++)
-            {
-                for (var j = 0; j < _aerial.YDimension; j++)
-                {
-                    if (k <= x + 1 && k >= x - 1 || j <= y + 1 && j >= y - 1)
-                    {
-                        _buttonArray[k, j].Background = _aerial.Get(k, j) ? Brushes.Black : Brushes.White;
-                    }
-                }
-            }
+            _buttonArray[x, y].Background = _aerial.Get(x, y) ? Brushes.Black : Brushes.White;
         }
         private void CreateEnvironment()
         {
@@ -79,14 +70,15 @@ namespace Life
             cells.RowDefinitions.Clear();
             cells.ColumnDefinitions.Clear();
 
+            // X runs along rows, Y along columns.
             for (var i = 0; i < _aerial.XDimension; i++)
             {
-                cells.ColumnDefinitions.Add(new ColumnDefinition());
+                cells.RowDefinitions.Add(new RowDefinition());
             }
 
             for (var i = 0; i < _aerial.YDimension; i++)
             {
-                cells.RowDefinitions.Add(new RowDefinition());
+                cells.ColumnDefinitions.Add(new ColumnDefinition());
             }
 
             for (var i = 0; i < _aerial.XDimension; i++)
@@ -102,23 +94,21 @@ namespace Life
                     Grid.SetRow(button, i);
                     Grid.SetColumn(button, j);
                     _buttonArray[i, j] = button;
-
                 }
             }
         }
 
         private void Slave_Click(object sender, RoutedEventArgs e)
         {
-            if (!(sender is Button btn)) return;
+            if (!(sender is Button btn) || !(btn.Tag is Locator locator)) return;
 
-            var locator = btn.Tag as Locator;
             _aerial.Set(locator.X, locator.Y, !_aerial.Get(locator.X, locator.Y));
-            Repaint(locator.X, locator.Y);
+            RepaintCell(locator.X, locator.Y);
         }
         private void Start_Click(object sender, RoutedEventArgs e)
         {
             _timer.Start();
-            OnTimer(sender, null);
+            OnTimer(sender, EventArgs.Empty);
         }
         private void Stop_Click(object sender, RoutedEventArgs e) => _timer.Stop();
         private void Clear_Click(object sender, RoutedEventArgs e)
@@ -135,23 +125,24 @@ namespace Life
         {
             var saveFileDialog1 = new SaveFileDialog
             {
+                DefaultExt = "life",
                 Filter = "life files (*.life)|*.life|All files (*.*)|*.*",
-                FilterIndex = 2,
+                FilterIndex = 1,
                 RestoreDirectory = true
             };
 
-            if (saveFileDialog1.ShowDialog() == true)
+            if (saveFileDialog1.ShowDialog() != true) return;
+
+            try
             {
-                InnerSave(saveFileDialog1.FileName);
+                var json = new JavaScriptSerializer().Serialize(_aerial.GetState());
+                File.WriteAllText(saveFileDialog1.FileName, json);
+                console.Text = "saved";
             }
-        }
-        private void InnerSave(string filename)
-        {
-            var myStream = new StreamWriter(filename);
-            var saveState = _aerial.GetState();
-            var json = new JavaScriptSerializer().Serialize(saveState);
-            myStream.Write(json);
-            myStream.Close();
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                console.Text = $"save failed: {ex.Message}";
+            }
         }
         private void Load_Click(object sender, RoutedEventArgs e)
         {
@@ -159,25 +150,36 @@ namespace Life
             {
                 CheckFileExists = true,
                 CheckPathExists = true,
-
                 DefaultExt = "life",
                 Filter = "life files (*.life)|*.life|All files (*.*)|*.*",
-                FilterIndex = 2,
-                RestoreDirectory = true,
-
-                ReadOnlyChecked = true,
-                ShowReadOnly = true
+                FilterIndex = 1,
+                RestoreDirectory = true
             };
 
-            if (openFileDialog1.ShowDialog() == true)
+            if (openFileDialog1.ShowDialog() != true) return;
+
+            AerialStateObject state;
+            try
             {
                 var text = File.ReadAllText(openFileDialog1.FileName);
-                var json = new JavaScriptSerializer().Deserialize<AerialStateObject>(text);
-                _aerial.LoadState(json);
-                CreateEnvironment();
-                Repaint();
+                state = new JavaScriptSerializer().Deserialize<AerialStateObject>(text);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException
+                                       || ex is ArgumentException || ex is InvalidOperationException)
+            {
+                console.Text = $"load failed: {ex.Message}";
+                return;
             }
 
+            _timer.Stop();
+            if (!_aerial.LoadState(state))
+            {
+                console.Text = "load failed: incompatible version or corrupted field";
+                return;
+            }
+            CreateEnvironment();
+            Repaint();
+            console.Text = "loaded";
         }
     }
 }

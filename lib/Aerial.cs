@@ -28,6 +28,7 @@ namespace Life.lib
                     _innerArray[x][y] = _rnd.NextDouble() <= sowFactor || _innerArray[x][y];
                 }
             }
+            _iteration = 0;
             ClearHistory();
         }
 
@@ -60,6 +61,7 @@ namespace Life.lib
                 Data = _innerArray,
                 Iteration = Iteration,
             });
+            TrimHistory();
             var tmp = ArrayHelper.CreateArray(XDimension, YDimension);
             for (var x = 0; x < XDimension; x++)
             {
@@ -83,18 +85,8 @@ namespace Life.lib
         }
         private bool Calculate(int x, int y)
         {
-            switch (AliveNeighbors(x, y))
-            {
-                case 0:
-                case 1:
-                    return false;
-                case 2:
-                    return Get(x, y);
-                case 3:
-                    return true;
-                default:
-                    return false;
-            }
+            var n = AliveNeighbors(x, y);
+            return n == 3 || (n == 2 && Get(x, y));
         }
 
         public AerialStateObject GetState()
@@ -111,7 +103,13 @@ namespace Life.lib
 
         public bool LoadState(AerialStateObject load)
         {
-            if (load.Version != Config.Version) return false;
+            if (load == null || load.Version != Config.Version) return false;
+            if (load.XDimension <= 0 || load.YDimension <= 0) return false;
+            if (load.Aerial == null || load.Aerial.Length != load.XDimension) return false;
+            foreach (var column in load.Aerial)
+            {
+                if (column == null || column.Length != load.YDimension) return false;
+            }
 
             XDimension = load.XDimension;
             YDimension = load.YDimension;
@@ -127,25 +125,9 @@ namespace Life.lib
             {
                 for (var j = y - 1; j <= y + 1; j++)
                 {
-                    var correctedI = i;
-                    var correctedJ = j;
-                    if (i >= _innerArray.Length)
-                    {
-                        correctedI -= _innerArray.Length;
-                    }
-                    if (i < 0)
-                    {
-                        correctedI += _innerArray.Length;
-                    }
-                    if (j >= _innerArray[correctedI].Length)
-                    {
-                        correctedJ -= _innerArray[correctedI].Length;
-                    }
-                    if (j < 0)
-                    {
-                        correctedJ += _innerArray[correctedI].Length;
-                    }
-                    if (_innerArray[correctedI][correctedJ]) count++;
+                    var wrappedI = (i + XDimension) % XDimension;
+                    var wrappedJ = (j + YDimension) % YDimension;
+                    if (_innerArray[wrappedI][wrappedJ]) count++;
                 }
             }
             if (_innerArray[x][y]) count--;
