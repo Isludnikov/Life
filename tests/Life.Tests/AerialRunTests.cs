@@ -36,6 +36,19 @@ public class AerialRunTests
     }
 
     [Fact]
+    public void Run_WithoutCycleDetection_MakesAllSteps()
+    {
+        var block = TestField.Cells((1, 1), (1, 2), (2, 1), (2, 2));
+        var aerial = TestField.Of(5, 5, [.. block]);
+        aerial.DetectCycles = false;
+
+        Assert.Equal(StepResult.Normal, aerial.Run(10, Token));
+
+        Assert.Equal(10, aerial.Iteration);
+        Assert.Equal(block, TestField.AliveCells(aerial));
+    }
+
+    [Fact]
     public void Run_SingleCell_StopsWhenFieldDies()
     {
         var aerial = TestField.Of(5, 5, (2, 2));

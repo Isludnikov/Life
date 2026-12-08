@@ -16,6 +16,7 @@ public sealed class Aerial
     private readonly Queue<bool[][]> _history = new();
     private bool[][] _cells;
     private bool _isToroidal;
+    private bool _detectCycles = true;
 
     public Aerial(int xDimension, int yDimension, Random? random = null, bool toroidal = Config.DefaultToroidal)
     {
@@ -41,6 +42,20 @@ public sealed class Aerial
         set
         {
             _isToroidal = value;
+            ClearHistory();
+        }
+    }
+
+    /// <summary>
+    /// When true (the default) the field remembers recent states and a step reports a repeat as
+    /// <see cref="StepResult.Cycling"/>. Without it steps are cheaper and only a dead field ends a run.
+    /// </summary>
+    public bool DetectCycles
+    {
+        get => _detectCycles;
+        set
+        {
+            _detectCycles = value;
             ClearHistory();
         }
     }
@@ -151,8 +166,11 @@ public sealed class Aerial
     {
         if (!AnyAlive()) return StepResult.Dead;
 
-        _history.Enqueue(_cells);
-        if (_history.Count > Config.HistoryLimit) _history.Dequeue();
+        if (_detectCycles)
+        {
+            _history.Enqueue(_cells);
+            if (_history.Count > Config.HistoryLimit) _history.Dequeue();
+        }
 
         var next = CellGrid.Create(XDimension, YDimension);
         for (var x = 0; x < XDimension; x++)
@@ -165,11 +183,12 @@ public sealed class Aerial
         _cells = next;
         Iteration++;
 
-        return SeenBefore(next) ? StepResult.Cycling : StepResult.Normal;
+        return _detectCycles && SeenBefore(next) ? StepResult.Cycling : StepResult.Normal;
     }
 
     /// <summary>
-    /// Makes up to <paramref name="iterations"/> steps; stops early when the field dies or repeats itself.
+    /// Makes up to <paramref name="iterations"/> steps; stops early when the field dies or repeats itself
+    /// (see <see cref="DetectCycles"/>).
     /// A cancelled run returns <see cref="StepResult.Normal"/> and leaves the field at the iteration reached.
     /// </summary>
     public StepResult Run(int iterations, CancellationToken cancellationToken = default)

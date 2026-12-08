@@ -134,6 +134,83 @@ public class RleTests
     }
 
     [Fact]
+    public void ReadSparse_WithoutPosition_StartsAtTheOrigin()
+    {
+        var world = Rle.ReadSparse("#N glider\nx = 3, y = 3, rule = B3/S23\nbo$2bo$3o!");
+
+        Assert.Equal(0, world.Generation);
+        Assert.Equal([(0, 1), (1, 2), (2, 0), (2, 1), (2, 2)], world.Cells.Order());
+    }
+
+    [Fact]
+    public void ReadSparse_ReadsPositionAndGeneration()
+    {
+        // Pos is x (to the right), y (down): the corner is in column -5 of row 7.
+        var world = Rle.ReadSparse("#CXRLE Pos=-5,7 Gen=1234\nx = 2, y = 2, rule = B3/S23\no$bo!");
+
+        Assert.Equal(1234, world.Generation);
+        Assert.Equal([(7, -5), (8, -4)], world.Cells.Order());
+    }
+
+    [Fact]
+    public void ReadSparse_AcceptsPatternsLargerThanAField()
+    {
+        var world = Rle.ReadSparse("x = 300, y = 500, rule = B3/S23\n300o499$o!");
+
+        Assert.Equal(301, world.Population);
+        Assert.Equal(new SparseBounds(0, 0, 499, 299), world.Bounds());
+    }
+
+    [Theory]
+    [InlineData("3o!", "header")]
+    [InlineData("x = 3, y = 1, rule = B36/S23\n3o!", "rule")]
+    [InlineData("x = 3, y = 1\n3o", "'!'")]
+    [InlineData("x = 3, y = 1\n3z!", "unexpected")]
+    public void ReadSparse_Bad_Throws(string text, string reason)
+    {
+        var exception = Assert.Throws<FormatException>(() => Rle.ReadSparse(text));
+
+        Assert.Contains(reason, exception.Message);
+    }
+
+    [Fact]
+    public void WriteSparse_WritesCornerGenerationSizeAndBody()
+    {
+        var world = new SparseWorld([(7, -4), (8, -3), (9, -5), (9, -4), (9, -3)], generation: 12);
+
+        Assert.Equal("#CXRLE Pos=-5,7 Gen=12\nx = 3, y = 3, rule = B3/S23\nbo$2bo$3o!\n", Rle.WriteSparse(world));
+    }
+
+    [Fact]
+    public void WriteSparse_SkipsEmptyRowsAndGaps()
+    {
+        var world = new SparseWorld([(0, 0), (3, 3), (3, 5)]);
+
+        Assert.Equal("#CXRLE Pos=0,0 Gen=0\nx = 6, y = 4, rule = B3/S23\no3$3bobo!\n", Rle.WriteSparse(world));
+    }
+
+    [Fact]
+    public void WriteSparse_RoundTrips()
+    {
+        var cells = new[] { (-1000L, 2000L), (-1000L, 2001L), (0L, 0L), (5L, -300L), (5L, -299L), (5L, -297L) };
+        var world = new SparseWorld(cells, generation: 5_000_000_000);
+
+        var restored = Rle.ReadSparse(Rle.WriteSparse(world));
+
+        Assert.Equal(world.Generation, restored.Generation);
+        Assert.Equal(world.Cells.Order(), restored.Cells.Order());
+    }
+
+    [Fact]
+    public void WriteSparse_EmptyWorld_RoundTrips()
+    {
+        var restored = Rle.ReadSparse(Rle.WriteSparse(new SparseWorld(generation: 9)));
+
+        Assert.Equal(9, restored.Generation);
+        Assert.Equal(0, restored.Population);
+    }
+
+    [Fact]
     public void Pattern_RotateAndFlip()
     {
         var glider = new Pattern("glider", Grid(".o.", "..o", "ooo"));
